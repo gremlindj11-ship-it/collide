@@ -19,6 +19,7 @@ from urllib.parse import parse_qs, unquote, urlparse
 
 from . import __version__, feed, testing, gig, lab, quality, rblink, safety, setorder, taste, tricks
 from .intel import intent, styles
+from .explore import assist as xassist, bridges as xbridges, evidence as xevidence, surprise as xsurprise, transitions as xtrans
 from .intel import pair as pairs
 from .intel.worker import Worker
 from .core import AUDIO_EXT, find_track, norm
@@ -237,6 +238,101 @@ class App:
                 out.append({"a": dict(self._seed(a)), "b": self._idea(a, b, ra, rb)})
         return {"pairs": out, "note": "" if out else "No such pairs found among the tracks listened to so far."}
 
+    # ------------------------------------------------------------------ COLLIDE-lab: explore layer (never alters rec-0.11)
+    def _xmodel(self):
+        stamp = ((self.worker.changed if self.worker else 0), len(self.tracks))
+        if getattr(self, "_xm_stamp", None) != stamp:
+            rows, pos = [], {}
+            for i, t in enumerate(self.tracks):
+                if not (t.file and t.bpm_eff):
+                    continue
+                r = self.rh(t) or {}
+                pos[i] = len(rows)
+                rows.append({"n": i, "bpm": t.bpm_eff, "key": t.camelot, "emb": r.get("emb"), "energy": r.get("energy"), "four": r.get("four")})
+            self._xm, self._xpos, self._xm_stamp = (xbridges.build(rows) if rows else None), pos, stamp
+        return self._xm, self._xpos
+
+    def _style1(self, n: int) -> str:
+        st = (self.rh(self.tracks[n]) or {}).get("styles") or []
+        return st[0][0] if st else ""
+
+    def x_transition(self, na: int, nb: int) -> dict:
+        a, b = self.tracks[na], self.tracks[nb]
+        res = xtrans.both_ways(self._pd(a), self._pd(b), self.rh(a), self.rh(b))
+        rid = lambda t: self.rb_rec.get(self.rb_id.get(t.id, "")) if hasattr(self, "rb_rec") else None
+        res["evidence"] = xevidence.pair_summary(a.id, b.id, self.together.get("pairs", {}), setorder.FEEDBACK, rid(a), rid(b))
+        res["source"] = "transitions-" + __import__("collide.explore", fromlist=["VERSION"]).VERSION
+        return res
+
+    def x_bridge(self, na: int, nb: int) -> dict:
+        M, pos = self._xmodel()
+        if M is None or na not in pos or nb not in pos:
+            return {"error": "Both tracks need a tempo and an audio file."}
+        r = xbridges.routes(M, pos[na], pos[nb])
+        tr = lambda n: {"n": n, "title": self.tracks[n].title, "artist": self.tracks[n].artist, "bpm": round(self.tracks[n].bpm_eff, 1),
+                        "key": self.tracks[n].camelot, "style": self._style1(n)}
+        for route in r["routes"]:
+            route["label"] = xbridges.describe(route, self._style1)
+            route["tracks"] = [tr(n) for n in route["via"]]
+        r.update(a=tr(na), b=tr(nb), source="bridge-0.1",
+                 note="" if any((self.rh(self.tracks[n]) or {}).get("emb") for n in (na, nb)) else "Sound similarity is off until the style model has listened: routes use tempo, key and energy only.")
+        return r
+
+    def x_surprise(self, n: int, k: int = 3) -> dict:
+        M, pos = self._xmodel()
+        if M is None or n not in pos:
+            return {"ideas": [], "note": "This track needs a tempo and an audio file."}
+        hist = {x for h in (self.lib.rb or {}).get("histories", []) for x in h["tracks"]}
+        listed = {x for p in (self.lib.rb or {}).get("playlists", []) for x in p["tracks"]}
+        marked = {i for k2 in setorder.FEEDBACK for i in k2}
+        neg, vis = [], []
+        for row in M["tracks"]:
+            t = self.tracks[row["n"]]
+            rid = self.rb_id.get(t.id)
+            rec = self.rb_rec.get(rid) if rid and hasattr(self, "rb_rec") else None
+            plays = (rec or {}).get("plays") or 0
+            neg.append(not plays and rid not in hist and rid not in listed and t.id not in marked)
+            vis.append(float(plays) + (1.0 if rid in hist else 0.0))
+        ideas = xsurprise.pick(M, pos[n], neg, vis, k)
+        for it in ideas:
+            m = M["tracks"][it["i"]]["n"]
+            it.update(n=m, title=self.tracks[m].title, artist=self.tracks[m].artist, bpm=round(self.tracks[m].bpm_eff, 1),
+                      key=self.tracks[m].camelot, style=self._style1(m))
+            it.pop("i", None)
+        return {"ideas": ideas, "source": "surprise-0.1", "note": "" if ideas else "Nothing neglected and reachable from here."}
+
+    def x_settings(self, raw: dict | None = None) -> dict:
+        cfg = config(self.out)
+        cur = cfg.get("assist") or {"level": "copilot", "custom": {}}
+        if raw is not None:
+            cur = {"level": raw.get("level") if raw.get("level") in xassist.LEVELS else cur["level"],
+                   "custom": {k: v for k, v in (raw.get("custom") or {}).items() if k in xassist.CHOICES or k == "steering"}}
+            cfg["assist"] = cur
+            save_config(self.out, cfg)
+        return {"level": cur["level"], "custom": cur["custom"], "effective": xassist.settings(cur["level"], cur["custom"]),
+                "levels": list(xassist.LEVELS), "choices": {k: list(v) for k, v in xassist.CHOICES.items()}}
+
+    def x_next(self, n: int, intention: str, limit: int = 12) -> dict:
+        """The frozen recommender's ideas for an intention (rec-0.11), passed through the assist policy."""
+        st = self.x_settings()["effective"]
+        res = self.next_up(n, "blend", 30, sort=intention)
+        a = self.tracks[n]
+        ra = self.rh(a)
+        cands = []
+        for o in res["options"]:
+            b = self.tracks[o["n"]]
+            rb = self.rh(b)
+            tx = xtrans.options(self._pd(a), self._pd(b), ra, rb, limit=2)
+            best = (tx["options"] or [{}])[0]
+            ws = [(2 if best.get("serious") else 1, w) for w in best.get("warnings", [])]
+            gap, _ = pairs._tempo(a.bpm_eff or 0, b.bpm_eff or 0)
+            cands.append(dict(o, close=(o.get("intent") or {}).get("close"), bpm_gap=gap, warnings=ws,
+                              why=(o.get("intent") or {}).get("why", []), links=(o.get("intent") or {}).get("links", []),
+                              changes={}, section=best.get("say", ""), how=best.get("how", []), level=best.get("level", ""),
+                              source="rec-0.11"))
+        shown = xassist.apply(cands, st)[:limit]
+        return {"options": shown, "assist": st, "intention": intention, "analysed": res.get("analysed"), "styled": res.get("styled")}
+
     # Blind comparison: COLLIDE's pick for an intention, mixed with simple baselines, sources hidden until the report.
     BLIND_SOURCES = {"collide": "COLLIDE (intention)", "keybpm": "Baseline: BPM + key only", "sound": "Baseline: sounds most alike",
                      "rbrule": "Baseline: Rekordbox-style rule (shared genre tag, BPM within 6%, compatible key)"}
@@ -301,6 +397,33 @@ class App:
             self.rate(int(raw["a"]), int(raw["b"]), 1 if "good" in rec["marks"] else -1)
         return {"ok": True, "count": len(testing.load(self.out / "tests.jsonl"))}
 
+    def test_seeds(self) -> dict:
+        """A fixed, shuffled seed plan so every source and intention is judged on the SAME seed tracks.
+        Intention order rotates per seed (counterbalancing), so no intention is always judged first or tired."""
+        import random
+
+        pool = sorted((i for i, t in enumerate(self.tracks) if t.file and t.bpm_eff and self.rh(t)), key=lambda i: self.tracks[i].id)
+        cfg = config(self.out)
+        seed = cfg.get("test_seed")
+        if seed is None:
+            seed = random.randrange(1 << 30)
+            cfg["test_seed"] = seed
+            save_config(self.out, cfg)
+        rnd = random.Random(seed)
+        rnd.shuffle(pool)
+        order = list(intent.INTENTS)
+        plan = [{"n": n, "title": self.tracks[n].title, "artist": self.tracks[n].artist, "intentions": order[i % 4:] + order[:i % 4]}
+                for i, n in enumerate(pool[:40])]
+        return {"plan": plan, "note": "" if plan else "No listened tracks yet: let COLLIDE listen first."}
+
+    def test_session(self, raw: dict) -> dict:
+        rec = {k: max(0, min(10, int(raw[k]))) for k in ("exploration", "expressiveness", "enjoyment", "worth")
+               if str(raw.get(k, "")).lstrip("-").isdigit()}
+        rec["note"] = str(raw.get("note", ""))[:500]
+        rec["instrument"] = "adapted-csi-4 (not the validated CSI)"
+        testing.save(self.out / "sessions.jsonl", rec)
+        return {"ok": True}
+
     def test_report(self) -> dict:
         tests = testing.load(self.out / "tests.jsonl")
         a = self.analysis_state()
@@ -308,6 +431,8 @@ class App:
                "listened (rhythm)": a.get("analysed", 0), "style model": "on" if (a.get("styles") or {}).get("model") else "off",
                "sound-alike readings": (a.get("styles") or {}).get("have", 0), "taste marks": a.get("marks", 0),
                "Rekordbox": (getattr(self, "rb_install", {}) or {}).get("version", "?")}
+        ctx["_repeats"] = testing.repeats(testing.load_all(self.out / "tests.jsonl"))
+        ctx["_sessions"] = testing.load_all(self.out / "sessions.jsonl")
         md = testing.report(tests, ctx)
         name = "collide-test-report-" + time.strftime("%Y%m%d-%H%M") + ".md"
         d = self.out / "reports"
@@ -1135,10 +1260,22 @@ def make_handler(app: App):
                     self.send_json(app.test_tracks())
                 elif url.path == "/api/test/ideas":
                     self.send_json(app.test_ideas(int(q["n"]), q.get("kind", "flow") if q.get("kind") in intent.INTENTS else "flow"))
+                elif url.path == "/api/x/transition":
+                    self.send_json(app.x_transition(int(q["a"]), int(q["b"])))
+                elif url.path == "/api/x/bridge":
+                    self.send_json(app.x_bridge(int(q["a"]), int(q["b"])))
+                elif url.path == "/api/x/surprise":
+                    self.send_json(app.x_surprise(int(q["n"])))
+                elif url.path == "/api/x/assist":
+                    self.send_json(app.x_settings())
+                elif url.path == "/api/x/next":
+                    self.send_json(app.x_next(int(q["n"]), q.get("intent") if q.get("intent") in intent.INTENTS else "flow"))
                 elif url.path == "/api/test/blind":
                     self.send_json(app.test_blind(int(q["n"]), q.get("kind") if q.get("kind") in intent.INTENTS else "flow"))
                 elif url.path == "/api/test/pairs":
                     self.send_json(app.test_pairs("tempo" if q.get("kind") == "tempo" else "cross"))
+                elif url.path == "/api/test/seeds":
+                    self.send_json(app.test_seeds())
                 elif url.path == "/api/test/count":
                     self.send_json({"count": len(testing.load(app.out / "tests.jsonl"))})
                 elif url.path == "/api/test/report":
@@ -1217,6 +1354,10 @@ def make_handler(app: App):
                     self.send_json(app.pack(int(raw.get("playlist", 0)), str(raw.get("arc", "peak")), str(raw.get("to", "")), str(raw.get("level", "blend")), bool(raw.get("force"))))
                 elif url.path == "/api/analysis":
                     self.send_json(app.analysis_set(raw))
+                elif url.path == "/api/x/assist":
+                    self.send_json(app.x_settings(raw))
+                elif url.path == "/api/test/session":
+                    self.send_json(app.test_session(raw))
                 elif url.path == "/api/test/save":
                     self.send_json(app.test_save(raw))
                 elif url.path == "/api/styles/get":

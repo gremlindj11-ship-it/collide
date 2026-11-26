@@ -65,10 +65,11 @@ body.side .wide{display:none}body.side #q{width:100%}body.side header .opt{displ
 <header>
   <b class="logo">COLLIDE</b>
   <input id="q" placeholder="Search  ( / )  artist, title, key 8A, bpm 120-128" autocomplete="off" aria-label="Search">
-  <select id="level" class="opt" title="How adventurous the suggestions are" aria-label="Suggestion level"><option value="flow">FLOW</option><option value="blend">BLEND</option><option value="collision">COLLISION</option><option value="chaos">CHAOS</option></select>
+  <select id="level" class="opt" style="display:none" title="How adventurous the suggestions are" aria-label="Suggestion level"><option value="flow">FLOW</option><option value="blend">BLEND</option><option value="collision">COLLISION</option><option value="chaos">CHAOS</option></select>
   <span id="an" title="Background listening. Click to pause or resume."></span>
   <div id="rb"></div>
   <button id="sidebtn" class="opt" title="Open a narrow window to sit beside Rekordbox">Sidebar</button>
+  <span class="seg" id="assist" title="How much help you get. Separate from WHERE you want to take the music (Flow/Lift/Twist/Reset)."></span><button id="acust" class="opt" title="Customise the assistance (optional)" aria-label="Customise assistance">⚙</button>
   <button id="testpage" class="opt" title="Structured listening tests with an exportable report">Test</button>
   <button id="classic" class="opt" title="The previous interface: intake, review, gig pack">More</button>
   <button id="help" title="Keyboard shortcuts (?)">?</button>
@@ -99,6 +100,7 @@ body.side .wide{display:none}body.side #q{width:100%}body.side header .opt{displ
   <canvas id="wave" height="38"></canvas>
   <div id="tm">0:00</div>
 </footer>
+<div id="acpanel" style="display:none;position:fixed;right:12px;top:44px;z-index:9;background:var(--bg,#121417);border:1px solid #333;padding:10px;font-size:12px;max-width:340px"><b>Customise assistance</b> <span class="dim">Optional. Each level sets these for you.</span><div id="acrows"></div><div class="row"><button id="acreset">Back to the level's defaults</button><button id="acclose">Close</button></div></div>
 <div id="keys"><b>Keys</b><br>
 / search · Esc clear / leave box<br>↑ ↓ move · PgUp PgDn · Home End<br>Space play / pause · ← → seek 10 s<br>
 Shift+Space play from the drop<br>Enter add to crate · Del remove from crate<br>A / B put the selected track on deck A / B · M compare<br>G works for me · X not for me (for the A→B pair)<br>Alt+1–4 Flow · Lift · Twist · Reset<br>N suggestions · C crate · 1–9 jump to a source · ? help</div>
@@ -203,7 +205,7 @@ const selIndex = () => view.indexOf(sel);
 
 // ---------------------------------------------------------------- suggestions
 let tab = "next", nextTimer = null;
-let nsort = store.get("nsort", "auto");
+let nsort = store.get("nsort", "flow");
 function nextFor(n) {
   clearTimeout(nextTimer);
   nextTimer = setTimeout(async () => {
@@ -217,16 +219,21 @@ function nextFor(n) {
       return;
     }
     if (!t.bpm) { $("#next").innerHTML = `<div class="msg">${esc(t.title)}: no tempo yet, so no suggestions.</div>`; return; }
-    const r = await get(`/api/next?n=${n}&level=${$("#level").value}&sort=${nsort}`);
+    const IX = ["flow", "lift", "twist", "reset"].includes(nsort);
+    const r = IX ? await get(`/api/x/next?n=${n}&intent=${nsort}`) : await get(`/api/next?n=${n}&level=${$("#level").value}&sort=${nsort}`);
+    if (IX) r.mode = nsort;
     if (sel !== n) return;
     const opts = r.options || [], A = S.analysis || {};
     $("#next").innerHTML = `<div class="msg">After <b>${esc(t.title)}</b> · ${t.bpm} · ${esc(t.key || "?")}${t.feel ? " · " + esc(t.feel) : ""}${r.analysed ? "" : " · <span title='Rhythm and sections appear once COLLIDE has listened to this track'>not listened to yet</span>"}</div>
       <div class="msg"><span class="seg" title="Where do you want to take the room?">${[["flow", "Flow", "Keep the groove and atmosphere"], ["lift", "Lift", "More energy, still connected"], ["twist", "Twist", "Change rhythm or scene, keeping one real link"], ["reset", "Reset", "Make room before building again"]].map(([k, l, h]) => `<button data-ns="${k}" class="${r.mode === k ? "on" : ""}" title="${h} (keys 1-4 with Alt)">${l}</button>`).join("")}</span>
-      <span class="seg">${[["easy", "Easy"], ["creative", "Creative"], ["you", "Yours"]].map(([k, l]) => `<button data-ns="${k}" class="${r.mode === k ? "on" : ""}" title="${k === "you" ? (A.learning ? "Ranked by what you marked good/bad" : "Needs " + A.need + " good/bad marks first (" + A.marks + " so far)") : ""}">${l}</button>`).join("")}</span></div>
+      <button id="surp" title="Neglected music in your collection, reachable from here">✦ Surprise me</button>
+      <span class="seg" style="display:none">${[["easy", "Easy"], ["creative", "Creative"], ["you", "Yours"]].map(([k, l]) => `<button data-ns="${k}" class="${r.mode === k ? "on" : ""}" title="${k === "you" ? (A.learning ? "Ranked by what you marked good/bad" : "Needs " + A.need + " good/bad marks first (" + A.marks + " so far)") : ""}">${l}</button>`).join("")}</span></div>
       ${["flow", "lift", "twist", "reset"].includes(r.mode) && !r.styled ? `<div class="msg dim">${r.analysed ? "Sound similarity needs the style model (see the listened counter at the top)." : "Not listened to yet: intentions use energy, drums and sound, so this list is rough."}</div>` : ""}` +
       (opts.length ? opts.map(o => { const b = T[o.n];
         return `<div class="item" data-n="${o.n}" draggable="true" title="Click: compare. Double-click: add to crate."><div class="t">${esc(b.title)} <span class="dim">– ${esc(b.artist)}</span></div><div class="sc">${b.bpm ?? ""} <span style="color:${keyCol(b.key)}">${esc(b.key || "")}</span></div>
-        <div class="m">${o.intent && o.intent.why.length ? esc(o.intent.why.join(", ")) : esc(o.tech || "")}${o.intent && o.intent.links.length ? " · " + esc(o.intent.links.join(", ")) : o.tags.length ? " · " + esc(o.tags.join(", ")) : ""}${o.styles && o.styles.length ? ` · <span class="dim">${esc(o.styles.join(", "))}</span>` : ""}</div><div class="sc"><span class="tag ${o.kind}">${o.kind}</span>${o.together ? `<span class="tag tg" title="Back to back in your Rekordbox history">played ×${o.together}</span>` : ""}${o.rating > 0 ? '<span class="tag smooth">✔ you</span>' : o.rating < 0 ? '<span class="tag risky">✖ you</span>' : ""}${b.audio ? "" : '<span class="tag">no file</span>'}</div>
+        ${o.section ? `<div class="m">${esc(o.section)}${o.how && o.how.length ? " · " + esc(o.how[0]) : ""}${o.level ? ` · <span class="tag">${esc(o.level)}</span>` : ""}</div>` : ""}
+        ${(o.shown_warnings || []).length ? `<div class="m" style="color:var(--warn,#fab005)">⚠ ${esc(o.shown_warnings.join(" · "))}</div>` : ""}
+        <div class="m">${o.why && o.why.length ? esc(o.why.join(", ")) : o.intent && o.intent.why.length ? esc(o.intent.why.join(", ")) : esc(o.tech || "")}${o.intent && o.intent.links.length ? " · " + esc(o.intent.links.join(", ")) : o.tags.length ? " · " + esc(o.tags.join(", ")) : ""}${o.styles && o.styles.length ? ` · <span class="dim">${esc(o.styles.join(", "))}</span>` : ""}</div><div class="sc"><span class="tag ${o.kind}">${o.kind}</span>${o.together ? `<span class="tag tg" title="Back to back in your Rekordbox history">played ×${o.together}</span>` : ""}${o.rating > 0 ? '<span class="tag smooth">✔ you</span>' : o.rating < 0 ? '<span class="tag risky">✖ you</span>' : ""}${b.audio ? "" : '<span class="tag">no file</span>'}</div>
         <div class="sc dim" style="grid-column:1/3" title="Rough guides, not verdicts: ease ${o.ease}, creative ${o.creative}, fit ${o.scores.compatibility}${o.you != null ? ", yours " + o.you : ""}">${o.ease >= 70 ? "easy blend" : o.ease >= 40 ? "workable" : "needs a cut or echo"}${o.intent && o.intent.fits.length ? " · also " + o.intent.fits.filter(f => f !== r.mode).join(", ") : ""}${o.you != null && A.learning ? (o.you >= 65 ? " · like ones you marked good" : o.you <= 35 ? " · like ones you marked bad" : "") : ""}${o.rhythm ? "" : " · tempo and key only"}</div></div>`; }).join("")
       : `<div class="msg">Nothing at this level. Try a braver level at the top.</div>`);
   }, 120);
@@ -251,7 +258,7 @@ async function drawCompare() {
     <div class="row"><button id="pa">▶ A from its mix-out</button><button id="pb">▶ B from its mix-in</button><button id="pboth" title="Both together: B tempo-matched and started on its mix-in phrase as A reaches its mix-out. Lined up on the phrase, not sample-accurate.">▶ Both</button><button id="pab" title="As Both, then crossfades over 16 bars">▶ Blend</button><button id="stopab">■</button></div>
     <div class="lab">${["a", "b"].map(d => `<div><span class="tag">${d.toUpperCase()}</span> gain <input type="range" data-l="${d}.g" min="0" max="1.5" step="0.01" value="${LAB[d].g}"> low <input type="range" data-l="${d}.lo" min="-26" max="6" step="1" value="${LAB[d].lo}"> mid <input type="range" data-l="${d}.mid" min="-26" max="6" step="1" value="${LAB[d].mid}"> high <input type="range" data-l="${d}.hi" min="-26" max="6" step="1" value="${LAB[d].hi}">${d === "b" ? ` tempo <input type="range" data-l="b.nudge" min="-8" max="8" step="0.1" value="${LAB.b.nudge}" title="% on top of the automatic match"> <label title="Key lock: keep B's pitch when its tempo changes (the browser's own time-stretch)"><input type="checkbox" id="klock" ${LAB.klock ? "checked" : ""}> key lock</label>` : ""}</div>`).join("")}
     <div>A <input type="range" id="xf" min="0" max="1" step="0.01" value="${LAB.xf}" style="width:50%" title="Crossfader"> B <button id="labreset" title="Flat EQ, unity gain, centre">reset</button></div></div>
-    <div class="row"><button class="vote up ${r.rating > 0 ? "on" : ""}" data-vote="1" title="G">✔ Works for me</button><button class="vote down ${r.rating < 0 ? "on" : ""}" data-vote="-1" title="X">✖ Not for me</button><button id="addab" title="Add both to the crate in this order">+ A then B to crate</button><button id="swap">Swap A/B</button></div>
+    <div class="row"><button class="vote up ${r.rating > 0 ? "on" : ""}" data-vote="1" title="G">✔ Works for me</button><button class="vote down ${r.rating < 0 ? "on" : ""}" data-vote="-1" title="X">✖ Not for me</button><button id="addab" title="Add both to the crate in this order">+ A then B to crate</button><button id="swap">Swap A/B</button><button id="routes" title="Routes through your collection from A to B">Routes A → B</button><button id="secs" title="Which section of A into which section of B">Sections A → B</button></div><div id="xout"></div>
     <div class="msg dim">${S.analysis.learning ? "Learning from " + S.analysis.marks + " marks" + (S.analysis.taste.length ? ": " + esc(S.analysis.taste.join(", ")) : "") : `Marks so far: ${S.analysis.marks}. COLLIDE starts ranking by your taste after ${S.analysis.need}.`}</div>`;
   const wave = (cv, x) => { if (!x) return; const w = cv.clientWidth, h = cv.height, g = cv.getContext("2d"); cv.width = w; const pk = x.peaks || [], dur = x.seconds || 1;
     const colors = {intro: "#2b4a63", build: "#4a4a2b", main: "#2b5e4f", break: "#4a2b5e", outro: "#2b4a63"};
@@ -270,6 +277,21 @@ async function drawCompare() {
   $("#labreset").onclick = () => { LAB.a = {g: 1, lo: 0, mid: 0, hi: 0}; LAB.b = {g: 1, lo: 0, mid: 0, hi: 0, nudge: 0}; LAB.xf = 0.5; labApply(); drawCompare(); };
   $("#stopab").onclick = stopBlend;
   $("#swap").onclick = () => { [ca, cb] = [cb, ca]; drawCompare(); };
+  $("#routes").onclick = async () => { $("#xout").innerHTML = '<div class="msg dim">Searching your collection…</div>'; const x = await get(`/api/x/bridge?a=${ca}&b=${cb}`);
+    if (x.error) { $("#xout").innerHTML = `<div class="msg">${esc(x.error)}</div>`; return; }
+    const hop = h => `<span class="tag">${esc(h.level)}</span> ${esc(h.tempo)}${h.warnings.length ? ` <span style="color:var(--warn,#fab005)">⚠ ${esc(h.warnings.join(" · "))}</span>` : ""}`;
+    $("#xout").innerHTML = `<div class="msg"><b>Direct:</b> ${hop(x.direct)}</div>` + x.routes.map(rt => `<div class="item"><div class="t">${esc(rt.label)}${rt.detour ? ' <span class="dim">(detour)</span>' : ""}</div>
+      <div class="m">${esc(x.a.title)} → ${rt.tracks.map(t => `<a href="#" data-goto="${t.n}">${esc(t.title)}</a> <span class="dim">${t.bpm} ${esc(t.key || "")}${t.style ? " · " + esc(t.style) : ""}</span>`).join(" → ")} → ${esc(x.b.title)}</div>
+      <div class="m dim">${rt.hops.map(hop).join(" | ")}</div><div class="row"><button data-addroute="${[ca, ...rt.via, cb].join(",")}">+ route to crate</button></div></div>`).join("") + (x.note ? `<div class="msg dim">${esc(x.note)}</div>` : "");
+    document.querySelectorAll("[data-addroute]").forEach(b => b.onclick = () => addToCrate(b.dataset.addroute.split(",").map(Number)));
+    document.querySelectorAll("[data-goto]").forEach(a => a.onclick = e => { e.preventDefault(); select(view.indexOf(+a.dataset.goto), true); }); };
+  $("#secs").onclick = async () => { const x = await get(`/api/x/transition?a=${ca}&b=${cb}`), t = x.a_to_b;
+    const ev = [...x.evidence.explicit.map(e => "✔ " + e.text), ...x.evidence.observed.map(e => "· " + e.text + " (observed, not a rating)")];
+    $("#xout").innerHTML = `<div class="msg"><b>A → B</b> · ${esc(t.tempo || "")} · ${esc(t.key || "")}</div>` + (t.options.length ? t.options.map(o => `<div class="item"><div class="t">${esc(o.say)} <span class="tag">${esc(o.level)}</span></div>
+      <div class="m">${esc(o.how.join(" · "))}${o.bars ? ` · ${o.bars} bars` : ""}</div>${o.warnings.length ? `<div class="m" style="color:var(--warn,#fab005)">⚠ ${esc(o.warnings.join(" · "))}</div>` : ""}
+      <div class="row"><button data-at="${o.a_at}" data-bt="${o.b_at}">▶ hear this</button></div></div>`).join("") : `<div class="msg dim">${esc(t.note || "")}</div>`)
+      + (ev.length ? `<div class="msg dim">${ev.map(esc).join("<br>")}</div>` : "") + `<div class="msg dim">B → A is a different transition: press Swap to see it.</div>`;
+    document.querySelectorAll("[data-at]").forEach(b => b.onclick = () => { const o = {mix_out: +b.dataset.at + 16}, i = {mix_in: +b.dataset.bt}; blend({ra: Object.assign({}, r.ra, o), rb: Object.assign({}, r.rb, i)}, true); }); };
   $("#addab").onclick = () => { addToCrate([ca, cb]); };
   document.querySelectorAll("[data-vote]").forEach(b => b.onclick = () => vote(+b.dataset.vote));
 }
@@ -365,6 +387,10 @@ $("#src").onclick = e => { const d = e.target.closest("[data-src]"); if (!d) ret
 let qTimer; $("#q").oninput = () => { clearTimeout(qTimer); qTimer = setTimeout(filter, 60); };
 $("#level").value = store.get("level", "blend"); $("#level").onchange = () => { store.set("level", $("#level").value); if (sel >= 0) nextFor(sel); };
 document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => showTab(b.dataset.tab));
+$("#next").addEventListener("click", async e => { if (!e.target.closest("#surp") || sel < 0) return; e.stopPropagation();
+  const x = await get(`/api/x/surprise?n=${sel}`);
+  $("#next").insertAdjacentHTML("afterbegin", `<div class="msg"><b>✦ Surprise</b> <span class="dim">neglected corners of your collection, reachable from here</span></div>` +
+    (x.ideas.length ? x.ideas.map(o => `<div class="item" data-n="${o.n}"><div class="t">${esc(o.title)} <span class="dim">– ${esc(o.artist)}</span></div><div class="sc">${o.bpm} ${esc(o.key || "")}</div><div class="m">${esc(o.why.join(" · "))}${o.style ? " · " + esc(o.style) : ""}</div></div>`).join("") : `<div class="msg dim">${esc(x.note)}</div>`)); }, true);
 $("#next").onclick = e => { const ns = e.target.closest("[data-ns]"); if (ns) { nsort = ns.dataset.ns; store.set("nsort", nsort); nextFor(sel); return; }
   const it = e.target.closest("[data-n]"); if (!it) return; ca = sel; cb = +it.dataset.n; showTab("cmp"); };
 $("#next").ondblclick = e => { const it = e.target.closest("[data-n]"); if (it) addToCrate([+it.dataset.n]); };
@@ -377,6 +403,21 @@ $("#send").onclick = async () => { if (!crate.length) return flash("The crate is
   flash(`Written: ${r.file}  (${r.tracks} tracks${r.skipped ? ", " + r.skipped + " without a file left out" : ""}${r.new_to_rekordbox ? ", " + r.new_to_rekordbox + " new to Rekordbox" : ""}). In Rekordbox: File > Import > Import Playlist.`, "ok"); };
 $("#cname").value = store.get("cname", "");
 $("#sidebtn").onclick = () => window.open("/?side=1", "collide-side", "width=440,height=900,resizable=yes");
+async function drawAssist(x) { x = x || await get("/api/x/assist"); const L = {off: "Off", spotter: "Spotter", copilot: "Co-pilot", explorer: "Explorer"};
+  $("#assist").innerHTML = x.levels.map(l => `<button data-al="${l}" class="${x.level === l ? "on" : ""}">${L[l]}</button>`).join("");
+  const lab = {guardrails: "Warnings", reach: "Reach", explanation: "Explanations", initiative: "Speaks first"};
+  $("#acrows").innerHTML = Object.entries(x.choices).map(([k, vs]) => `<div class="row">${lab[k]}: ${vs.map(v => `<button data-ak="${k}" data-av="${v}" class="${x.effective[k] === v ? "on" : ""}">${v}</button>`).join("")}</div>`).join("")
+    + `<div class="row">Steering (how much the intention ranks ideas): <input type="range" min="0" max="1" step="0.1" value="${x.effective.steering}" id="asteer"></div>`;
+  window._AS = x; }
+$("#assist").onclick = async e => { const b = e.target.closest("[data-al]"); if (!b) return; drawAssist(await post("/api/x/assist", {level: b.dataset.al, custom: {}})); if (sel >= 0) nextFor(sel); };
+$("#acust").onclick = () => { $("#acpanel").style.display = $("#acpanel").style.display === "none" ? "block" : "none"; };
+$("#acclose").onclick = () => { $("#acpanel").style.display = "none"; };
+$("#acreset").onclick = async () => { drawAssist(await post("/api/x/assist", {level: window._AS.level, custom: {}})); if (sel >= 0) nextFor(sel); };
+$("#acpanel").addEventListener("click", async e => { const b = e.target.closest("[data-ak]"); if (!b) return; const c = Object.assign({}, window._AS.custom, {[b.dataset.ak]: b.dataset.av});
+  drawAssist(await post("/api/x/assist", {level: window._AS.level, custom: c})); if (sel >= 0) nextFor(sel); });
+$("#acpanel").addEventListener("change", async e => { if (e.target.id !== "asteer") return; const c = Object.assign({}, window._AS.custom, {steering: +e.target.value});
+  drawAssist(await post("/api/x/assist", {level: window._AS.level, custom: c})); if (sel >= 0) nextFor(sel); });
+drawAssist();
 $("#testpage").onclick = () => { location.href = "/test" + (sel >= 0 ? "?n=" + sel : ""); };
 $("#classic").onclick = () => window.open("/classic", "collide-classic", "width=1300,height=880,resizable=yes");
 $("#help").onclick = () => $("#keys").classList.toggle("on");

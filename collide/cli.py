@@ -12,12 +12,47 @@ from .core import find_track, load_playlist, unique
 from .output import safe_name, write_csv, write_m3u8, write_rekordbox_xml
 from .setorder import order_rows, suggest_order, total_cost
 
+def cmd_frozen_check(a) -> int:
+    """Compare every file of the frozen version with the SHA-256 sums written when it was frozen."""
+    import hashlib
+
+    root = Path(a.dir)
+    man = root / "FROZEN-MANIFEST.txt"
+    if not man.is_file():
+        print(f"No manifest at {man}")
+        return 2
+    bad = 0
+    for line in man.read_text(encoding="utf-8").splitlines():
+        parts = line.split("  ", 1)
+        if len(parts) != 2 or len(parts[0]) != 64:
+            continue
+        f = root / parts[1].strip().lstrip("./")
+        if not f.is_file() or hashlib.sha256(f.read_bytes()).hexdigest() != parts[0]:
+            print("CHANGED or missing:", parts[1].strip())
+            bad += 1
+    print("Frozen version unchanged." if not bad else f"{bad} file(s) differ from the frozen baseline.")
+    return 1 if bad else 0
+
+
 def default_out() -> str:
     """Where COLLIDE keeps its own data. Not inside the program folder: in 0.6 the default 'COLLIDE' and the
     program's own 'collide' folder were the same place on Windows, so replacing the program could lose the data."""
     import os
 
+    from . import __version__
+
+    if "lab" in __version__:  # the lab never shares a data folder with the version being evaluated
+        return os.environ.get("COLLIDE_HOME") or str(Path.home() / "Music" / "COLLIDE" / "Data-lab")
     return os.environ.get("COLLIDE_HOME") or str(Path.home() / "Music" / "COLLIDE" / "Data")
+
+
+def lab_guard(out: str) -> None:
+    """COLLIDE-lab refuses to run on the evaluation data folder, so experiments can never touch the listening tests."""
+    from . import __version__
+
+    frozen = Path.home() / "Music" / "COLLIDE" / "Data"
+    if "lab" in __version__ and Path(out).resolve() == frozen.resolve():
+        raise SystemExit("COLLIDE-lab will not use the evaluation data folder (Music\\COLLIDE\\Data). It uses Data-lab.")
 
 
 DATA_FILES = ("collide.db", "config.json", "profile.json", "ratings.jsonl", "tricks.json", "intel.json", ".collide-cache.json")
@@ -422,6 +457,7 @@ def cmd_benchmark(a) -> None:
 def cmd_ui(a) -> None:
     from .ui import serve
 
+    lab_guard(a.out)
     serve(a.playlists or [], Path(a.out), a.port, not a.no_browser)
 
 
@@ -463,6 +499,10 @@ def main(argv=None) -> None:
     base(p)
     p.add_argument("--set", nargs="+", metavar="ARG")
     p.set_defaults(fn=cmd_source)
+
+    p = sub.add_parser("frozen-check", help="confirm the frozen evaluation version (COLLIDE-0.11) has not changed")
+    p.add_argument("--dir", default=str(Path(__file__).resolve().parents[2] / "COLLIDE-0.11"))
+    p.set_defaults(fn=cmd_frozen_check)
 
     p = sub.add_parser("migrate", help="move tracks out of another folder safely: plan, copy (verified), then verify after Rekordbox relocates")
     base(p, playlists=False)

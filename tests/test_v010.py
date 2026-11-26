@@ -146,6 +146,7 @@ class StyleWorker(unittest.TestCase):
                     break
                 time.sleep(0.1)
             self.assertEqual(w.get_style(str(f))["four"], 0.9)
+            w.stop()  # results are published before they are written: stop() flushes (this was the intermittent failure)
             self.assertTrue((out / "styles.json").is_file())
             w.queue([(str(f), 128.0, False)])
             self.assertEqual(w.stodo, [])  # cached: never analysed twice
@@ -162,6 +163,7 @@ class StyleWorker(unittest.TestCase):
             w.queue([(str(f), 128.0, False)])
             time.sleep(1.0)
             self.assertIsNone(w.get_style(str(f)))
+            w.stop()
 
 
 if __name__ == "__main__":

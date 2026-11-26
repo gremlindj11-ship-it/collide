@@ -36,6 +36,7 @@ class Worker:
         self.allow_during_rekordbox = False
         self.paused = False
         self.lock = threading.Lock()
+        self._stop = threading.Event()
         self.changed = 0
         self.model_dir = self.out / "models"
         self.spath = self.out / "styles.json"
@@ -43,7 +44,16 @@ class Worker:
         self.stodo: list[tuple[str, str]] = []
         self.styler = None
         self.sstate = {"done": 0, "total": 0, "model": styles.available(self.model_dir), "error": ""}
-        threading.Thread(target=self._run, daemon=True).start()
+        self._thread = threading.Thread(target=self._run, daemon=True)
+        self._thread.start()
+
+    def stop(self, timeout: float = 15.0) -> None:
+        """Finish the current track, write both caches, and end the thread (on quit, and in tests)."""
+        self._stop.set()
+        self._thread.join(timeout)
+        with self.lock:
+            self._save()
+            self._ssave()
 
     def _load(self) -> dict:
         try:
@@ -108,7 +118,7 @@ class Worker:
 
     def _run(self) -> None:
         _low_priority()
-        while True:
+        while not self._stop.is_set():
             try:
                 with self.lock:
                     job = self.todo[0] if self.todo else None
@@ -118,15 +128,15 @@ class Worker:
                     continue
                 if job is None:
                     self.state.update(status="idle" if not self.paused else "paused", current="")
-                    time.sleep(3)
+                    self._stop.wait(3)
                     continue
                 if self.paused:
                     self.state.update(status="paused", paused_reason="paused by you")
-                    time.sleep(2)
+                    self._stop.wait(2)
                     continue
                 if not self.allow_during_rekordbox and self.running_rb():
                     self.state.update(status="paused", paused_reason="Rekordbox is open")
-                    time.sleep(10)
+                    self._stop.wait(10)
                     continue
                 path, k, bpm = job
                 self.state.update(status="analysing", current=os.path.basename(path), paused_reason="")
@@ -155,7 +165,7 @@ class Worker:
                     self._save()
                 time.sleep(0.3)  # breathing room for everything else on the laptop
             except Exception:
-                time.sleep(5)
+                self._stop.wait(5)
 
     def _style_one(self, path: str, k: str) -> None:
         self.state.update(status="analysing", current="style: " + os.path.basename(path), paused_reason="")

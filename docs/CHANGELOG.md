@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.12.0-lab (experimental; not the version under evaluation)
+
+Runs from its own folder with its own data (`Music\\COLLIDE\\Data-lab`). It refuses to start on the evaluation data folder and never changes the frozen 0.11 recommender (`rec-0.11`). Every idea carries its source.
+
+- **Assist dial (Off / Spotter / Co-pilot / Explorer)** in the top bar: how much help you get. It is independent of the intention (Flow / Lift / Twist / Reset), which is where you want to take the music. The five underlying settings (warnings, steering, reach, explanations, initiative) are hidden behind ⚙ and optional. The dial only re-orders, annotates and trims explanations: it never hides an idea for being ambitious.
+- **Directional, section-level transitions** (Compare → Sections A → B): which section of A into which section of B, with a technique, a level (easy / takes skill / ambitious) and warnings. A→B and B→A are different. One ambitious option is always kept, with its warnings.
+- **Bridge routes** (Compare → Routes A → B): routes through your collection with one or two intermediate tracks, scored mainly by their hardest hop. Every hop is directional and labelled; difficult hops stay, with warnings. Add a route to the crate in one click.
+- **✦ Surprise me** in Next: never-played, unlisted, unmarked tracks in parts of your collection you rarely visit, reachable from the current track.
+- **Observed vs explicit evidence**: history ("you played B after A 2×") and hot cues are shown as *observed, not a rating*. Only your marks and test answers are explicit. The frozen 0.11 ranking still counts history as weak positive evidence. That is kept as is, so the baseline stays faithful.
+- **Test page round 2**: three questions per idea (workable? inspiring? would you have thought of it?), giving workable / inspiring / predictable / surprising (serendipity). The order of ideas is randomised and each idea's position is recorded. A fixed, shuffled **seed plan** has a rotating intention order. Repeat judgements are all kept: the latest counts, and test-retest agreement is reported. The report has 95% Wilson intervals and a seed-matched sign test against each baseline. **End session** asks four reflection questions, labelled as an *adapted exploratory questionnaire, not the validated Creativity Support Index*.
+- The old suggestion levels and the Easy / Creative / Yours buttons are hidden in the lab: one vocabulary.
+- Fixes the intermittent worker test (a real race: results were published before being saved). `Worker.stop()` flushes and ends the thread.
+- `python -m collide frozen-check` confirms the frozen 0.11 folder is byte-for-byte unchanged.
+- The style model is fetched from MTG's own site first.
+- Docs: licensing review (AGPL as a separate program, EPL, database reading), `FINGERPRINT-EVAL.md`.
+
+
 ## 0.11.0 (26 Nov 2026)
 
 ### Listening tests (new Test page: the Test button in the top bar)

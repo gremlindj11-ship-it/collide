@@ -18,8 +18,8 @@ from ..quality import ffmpeg
 
 MODEL = "discogs-effnet-bsdynamic-1"
 SHA256 = "a280825b334797cf677939db8cd5762c0392aedd0ca6415dbc1cd083f045e43c"
-URLS = [f"https://github.com/IrosTheBeggar/mStream/releases/download/discovery-models-1/{MODEL}.onnx",
-        f"https://essentia.upf.edu/models/feature-extractors/discogs-effnet/{MODEL}.onnx"]
+URLS = [f"https://essentia.upf.edu/models/feature-extractors/discogs-effnet/{MODEL}.onnx",  # MTG's own copy first
+        f"https://github.com/IrosTheBeggar/mStream/releases/download/discovery-models-1/{MODEL}.onnx"]  # mirror; same SHA-256 required
 META_URLS = [u.replace(".onnx", ".json") for u in URLS]
 SR, NFFT, HOP, BANDS = 16000, 512, 256, 96
 VERSION = 2

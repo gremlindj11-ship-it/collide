@@ -39,6 +39,50 @@ COLLIDE ships **no machine-learning model weights and no audio**.
 
 COLLIDE is built so the model is a plug-in. `collide/intel/styles.py` is the only file that knows about it, and
 everything else falls back when it is absent.
+## AGPL tools as separate programs: what that does and does not settle
+
+Researched for recorded-set analysis (Olaf and Panako are both AGPL-3.0). This is a practical reading, not legal advice.
+
+- **Separate program or one combined program is a factual and legal question, not a file-layout question.** The FSF's
+  position is that pipes, sockets and command-line arguments are *normally* used between separate programs, but if the
+  communication is intimate enough (exchanging complex internal data structures) the parts can count as one program.
+  COLLIDE would only pass file paths on the command line and read plain-text results: the loosest kind of coupling.
+- **Running it does not remove the obligations of distributing it.** If COLLIDE ever *ships* an Olaf or Panako binary
+  (in the repository, a release or an installer), that is conveying an AGPL work. It must come with the AGPL text,
+  its copyright notices, and the **Corresponding Source** for that exact binary (all source plus build scripts), or a
+  valid written offer of it. Keeping it unmodified avoids the extra duty to mark and publish changes.
+- **Section 13 (network use)** applies only to a *modified* AGPL program that users interact with remotely. COLLIDE
+  runs on 127.0.0.1 for one person, but if anyone ever hosted COLLIDE for others with a modified Olaf, they would
+  owe those users the modified source.
+- **If it did count as one combined work,** COLLIDE (GPL-2.0-or-later) can be used under GPL-3.0, and GPL-3.0 and
+  AGPL-3.0 explicitly allow combination (section 13 of each). The Olaf part would keep its AGPL terms. That is no
+  obstacle for a free, open project, and no obstacle for grants or sponsorship, but it would affect anyone wanting to
+  make a closed derivative.
+- **Plan:** version 1 does **not bundle** Olaf. The user installs it from upstream, and COLLIDE calls it with file paths.
+  If bundling becomes worth it, the upstream source archive, licence and build instructions ship next to the binary,
+  unmodified. Reimplementing the published landmark algorithm in COLLIDE's own code is the alternative.
+
+## Other components checked
+
+| Component | Licence | Consequence |
+| --- | --- | --- |
+| beat-link (Deep Symmetry, Pro DJ Link) | Eclipse Public License 1.0 (Maven metadata) | EPL-1.0 is not GPL-compatible for combining. Only as a separate program (for example Open Beat Control over OSC), never imported. Not used yet. |
+| crate-digger (USB export parsing) | to be confirmed before use | Not used. |
+| All-In-One structure analyser (`allin1`) | to be confirmed before use; PyTorch + NATTEN | Not used. Optional offline analyser at most. |
+
+## Reading Rekordbox's own database
+
+COLLIDE reads a **copy** of the user's own Rekordbox library through pyrekordbox (MIT), which can open the encrypted
+`master.db`. COLLIDE ships no key and writes nothing. Reading your own data for interoperability is the purpose, but
+laws on technical protection measures differ by country and have not been tested for this use, and AlphaTheta could
+object to the method. This is a project risk to keep visible (it is why COLLIDE also works from M3U8 and plain folders),
+not a reason to stop.
+
+## Model provenance
+
+COLLIDE-lab fetches Discogs-EffNet from MTG's own site first and only falls back to a mirror. Either way the file must
+match a fixed SHA-256.
+
 ## Your music
 
 COLLIDE's licence covers COLLIDE. It says nothing about the audio files you give it.
