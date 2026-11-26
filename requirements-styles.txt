@@ -1,0 +1,2 @@
+# optional: runs the Discogs-EffNet style model (downloaded separately, on your click) on the CPU, offline.
+onnxruntime>=1.17,<2

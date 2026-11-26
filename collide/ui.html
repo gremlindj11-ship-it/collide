@@ -1,0 +1,482 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="collide-token" content="__COLLIDE_TOKEN__">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>COLLIDE</title>
+<style>
+:root{--bg:#0b0c10;--panel:#14161c;--panel2:#1c1f27;--line:#2a2e39;--text:#eef0f4;--dim:#949bab;--accent:#ff5c8a;--accent2:#ffc857;--good:#5fd08a;--warn:#f0c04a;--bad:#ff6b6b}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--text);font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;display:grid;grid-template-columns:232px 1fr;grid-template-rows:1fr auto;overflow:hidden}
+aside{background:var(--panel);border-right:1px solid var(--line);padding:20px 14px;display:flex;flex-direction:column;gap:6px;overflow:auto}
+.logo{font-size:24px;font-weight:800;letter-spacing:3px;margin:0 8px 18px}.logo i{color:var(--accent);font-style:normal}
+button{font:inherit;color:inherit}
+nav button,.lv{all:unset;display:block;box-sizing:border-box;width:100%;padding:10px 12px;border-radius:9px;cursor:pointer}
+nav button{font-weight:650;font-size:15px;color:var(--dim)}nav button small{display:block;font-weight:400;font-size:12px;color:var(--dim)}
+nav button:hover{background:var(--panel2);color:var(--text)}nav button.on{background:var(--panel2);color:var(--text);box-shadow:inset 3px 0 var(--accent)}
+:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.cap{font-size:11px;letter-spacing:1.5px;color:var(--dim);margin:18px 8px 4px;text-transform:uppercase}
+.lv{padding:7px 12px;font-weight:700;letter-spacing:1px;font-size:12.5px;color:var(--dim)}.lv:hover{color:var(--text)}
+.lv.on{background:var(--accent);color:#19070d}.lvnote{font-size:12px;color:var(--dim);margin:4px 8px 0;min-height:34px}
+.stats{margin-top:auto;padding:12px 8px 0;color:var(--dim);font-size:12px;line-height:1.7}
+main{overflow:auto;padding:24px 28px 40px;position:relative}
+h1{font-size:24px;margin:0 0 4px;letter-spacing:-.3px}h2{font-size:16px;margin:26px 0 8px}.sub{color:var(--dim);margin:0 0 16px;max-width:72ch}
+.tabs{display:flex;gap:6px;margin-bottom:16px}.tabs button{all:unset;cursor:pointer;padding:7px 14px;border-radius:99px;border:1px solid var(--line);color:var(--dim)}
+.tabs button.on{background:var(--text);color:#111;border-color:var(--text);font-weight:600}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+input,select{background:var(--panel);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:9px 12px;font:inherit}
+input[type=search],input.wide{min-width:280px;flex:1;max-width:520px}input[type=checkbox]{width:16px;height:16px;accent-color:var(--accent)}
+.go{background:var(--accent);color:#19070d;border:0;border-radius:8px;padding:9px 18px;font-weight:700;cursor:pointer}.go:hover{filter:brightness(1.1)}
+.ghost{background:none;border:1px solid var(--line);border-radius:8px;padding:7px 12px;cursor:pointer;color:var(--text)}.ghost:hover{border-color:var(--accent)}
+table{border-collapse:collapse;width:100%}th{text-align:left;color:var(--dim);font-weight:500;font-size:12px;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+th[data-sort]{cursor:pointer}td{padding:8px 10px;border-bottom:1px solid #1a1d25;vertical-align:middle}tr:hover td{background:#12141a}
+.t{font-weight:600}.a{color:var(--dim);font-size:12.5px}.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.key{display:inline-block;min-width:34px;text-align:center;padding:2px 6px;border-radius:6px;font-size:12px;font-weight:700;color:#fff}
+.pill{font-size:11.5px;padding:2px 8px;border-radius:99px;border:1px solid var(--line);color:var(--dim);white-space:nowrap}
+.pill.ok,.d.easy{color:var(--good);border-color:#2c5a3e}.pill.warn,.d.medium{color:var(--warn);border-color:#6a5720}.pill.bad,.d.hard{color:var(--bad);border-color:#6a2c2c}
+.d{font-size:10.5px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;border:1px solid;border-radius:5px;padding:1px 6px;white-space:nowrap}
+.play{all:unset;cursor:pointer;width:28px;height:28px;border-radius:50%;display:inline-grid;place-items:center;background:var(--panel2);font-size:11px;flex:none}
+.play:hover{background:var(--accent);color:#19070d}.play[disabled]{opacity:.25;cursor:default;background:var(--panel2);color:inherit}
+.thumb{all:unset;cursor:pointer;padding:2px 6px;border-radius:6px;opacity:.45}.thumb:hover,.thumb.on{opacity:1;background:var(--panel2)}
+.scores{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:6px}.sc{font-size:10.5px;color:var(--dim)}.sc b{float:right;color:var(--text);font-variant-numeric:tabular-nums}
+.sc i{display:block;height:4px;border-radius:2px;background:var(--panel2);margin-top:3px;overflow:hidden}.sc i u{display:block;height:100%;background:var(--accent2)}.sc.conf i u{background:#7c8496}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin-bottom:8px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:15px;text-align:left;cursor:pointer}.card:hover,.card.on{border-color:var(--accent)}
+.card h3{margin:0 0 5px;font-size:16px}.card p{margin:0;color:var(--dim);font-size:13px}.card.soon{cursor:default;opacity:.55;border-style:dashed}.card.soon:hover{border-color:var(--line)}
+.stage{float:right;font-size:10.5px;color:var(--dim);border:1px solid var(--line);border-radius:99px;padding:1px 8px}
+.form{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:15px;display:flex;gap:12px;flex-wrap:wrap;align-items:end;margin:14px 0}
+.form label{display:flex;flex-direction:column;gap:5px;color:var(--dim);font-size:12px;flex:1;min-width:200px}.form label.chk{flex-direction:row;align-items:center;min-width:0;flex:none;color:var(--text);font-size:13px}
+.banner{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--accent2);border-radius:8px;padding:10px 14px;margin-bottom:14px;color:var(--dim)}
+.banner code,code{color:var(--text);background:var(--panel2);padding:1px 5px;border-radius:4px;font-size:12.5px}.err{border-left-color:var(--bad);color:var(--text)}
+.uni{display:grid;grid-template-columns:1fr 360px;gap:16px;height:calc(100vh - 215px);min-height:420px}
+#sky{width:100%;height:100%;background:radial-gradient(circle at 50% 50%,#161925,#0b0c10 70%);border:1px solid var(--line);border-radius:14px;cursor:grab;touch-action:none}
+.side{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;overflow:auto}
+.side h3{margin:0;font-size:18px}.opt{border-top:1px solid var(--line);padding:10px 0}.opt .row{display:flex;gap:8px;align-items:center}
+.opt .grow{flex:1;min-width:0}.opt .grow div{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.plain{font-size:12.5px;color:var(--dim);margin-top:5px}
+.tip{position:fixed;pointer-events:none;background:#000d;border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:12.5px;display:none;z-index:5;max-width:280px}
+.now{background:linear-gradient(135deg,#2a0f1b,#14161c);border:1px solid var(--line);border-radius:16px;padding:22px;margin-bottom:16px}
+.now .big{font-size:30px;font-weight:800;letter-spacing:-.5px;line-height:1.15}.now .by{font-size:17px;color:var(--dim)}
+.nexts{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.nx{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;cursor:pointer;text-align:left;display:block;width:100%}.nx:hover{border-color:var(--accent)}
+.nx .big{font-size:19px;font-weight:700;line-height:1.2}.nx .plain{font-size:14px;color:var(--text);opacity:.85}
+.check{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid #1a1d25}.check b{width:54px;flex:none;font-size:11px;letter-spacing:.6px}
+.step{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:14px}.step h2{margin:0 0 6px}
+.kpis{display:flex;gap:10px;flex-wrap:wrap}.kpi{border:1px solid var(--line);border-radius:10px;padding:8px 14px}.kpi b{display:block;font-size:22px}
+footer{grid-column:1/3;background:var(--panel);border-top:1px solid var(--line);padding:9px 18px;display:grid;grid-template-columns:auto minmax(160px,280px) 1fr auto;gap:14px;align-items:center}
+footer .play{width:36px;height:36px;font-size:13px;background:var(--accent);color:#19070d}#now{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}#wave{width:100%;height:40px;cursor:pointer;display:block}
+.drop{border:2px dashed var(--line);border-radius:14px;padding:26px;text-align:center;color:var(--dim);transition:.15s}.drop.over{border-color:var(--accent);background:#1a1016;color:var(--text)}
+.drop b{display:block;font-size:17px;color:var(--text);margin-bottom:4px}.flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:10px 0}
+.flow div{background:var(--panel2);border-radius:10px;padding:10px 12px;font-size:12.5px;color:var(--dim)}.flow b{display:block;color:var(--text);font-size:13.5px}
+.fi{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:12px;max-width:820px}.fi h3{margin:0 0 4px;font-size:17px}.fi p{margin:0 0 8px;color:var(--dim)}
+.fi .tag{font-size:10.5px;letter-spacing:1px;text-transform:uppercase;color:var(--accent2)}.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{all:unset;cursor:pointer;display:inline-flex;gap:6px;align-items:center;background:var(--panel2);border-radius:99px;padding:3px 10px 3px 4px;font-size:12.5px}
+.tk{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:12px}.tk input,.tk textarea{width:100%}.tk textarea{background:var(--bg);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:8px 10px;font:inherit;min-height:54px;resize:vertical}
+.tk .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}.tk label{font-size:11.5px;color:var(--dim);display:block}.tk .pair{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.steps{margin:6px 0 0;padding-left:18px;font-size:12.5px;color:var(--text)}.steps li{margin-bottom:3px}.src{font-size:11.5px;color:var(--dim);margin:2px 0 8px}
+.log{background:#07080b;border:1px solid var(--line);border-radius:8px;padding:8px 12px;font:12px/1.5 ui-monospace,Consolas,monospace;color:var(--dim);max-height:130px;overflow:auto;margin-top:8px}
+@media(max-width:1000px){.uni{grid-template-columns:1fr;height:auto}#sky{height:420px}}
+@media(max-width:760px){body{grid-template-columns:1fr}aside{display:none}footer{grid-template-columns:auto 1fr}#wave,#time{display:none}}
+
+/* compact sidebar: the same page in a narrow window, booth view only */
+body.side{display:block}body.side aside{display:none}body.side main{padding:10px 12px;max-width:none}body.side h1{font-size:18px;margin:0 0 6px}body.side .sub{display:none}body.side footer canvas{display:none}
+</style>
+</head>
+<body>
+<aside>
+  <div class="logo">COLL<i>I</i>DE</div>
+  <nav>
+    <button data-view="explore">Explore<small>Find connections, practise</small></button>
+    <button data-view="play">Play<small>Booth companion</small></button>
+    <button data-view="prepare">Prepare<small>Check, order, export</small></button>
+  </nav>
+  <button class="ghost" id="sidebtn" style="margin:8px 0;width:100%">Open compact sidebar</button>
+  <div class="cap">Your level</div>
+  <div id="levels"></div>
+  <div class="lvnote" id="lvnote"></div>
+  <div class="stats" id="stats"></div>
+</aside>
+<main id="main"></main>
+<footer>
+  <button class="play" id="pp" aria-label="Play or pause">&#9654;</button>
+  <div id="now"><span class="a">Nothing playing</span></div>
+  <canvas id="wave" height="40"></canvas>
+  <div id="time" class="num a">0:00</div>
+</footer>
+<div class="tip" id="tip"></div>
+<audio id="audio" preload="none"></audio>
+<script>
+"use strict";
+const $ = (s, el = document) => el.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const mmss = s => Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0");
+const get = async u => (await fetch(u)).json();
+const TOKEN = document.querySelector("meta[name=collide-token]").content;
+const post = async (u, body) => (await fetch(u, {method: "POST", headers: {"X-Collide-Token": TOKEN}, body: JSON.stringify(body)})).json();
+const LEVELS = {flow: "Straightforward blends, explained in plain words.", blend: "Adds trickier blends and energy moves, with the numbers.",
+  collision: "Adds hard transitions, cuts and rule-breakers.", chaos: "Everything, with the most surprising pairings first."};
+const remember = (k, v) => { try { v === undefined ? 0 : localStorage.setItem(k, v); return localStorage.getItem(k); } catch (e) { return null; } };
+let S = null, view = "explore", tab = "", skyView = "mix", stretch = [], T = {tricks: [], playbook: {}}, jobTimer = null, level = remember("collide-level") in LEVELS ? remember("collide-level") : "blend";
+let sel = null, nexts = [], moveName = "", sortKey = "", sortDir = 1, query = "", peaks = [], current = null, booth = null, trail = [];
+let cam = {x: 0, y: 0, z: 1}, drag = null, prep = {p: 0, arc: "peak"};
+const audio = $("#audio"), wave = $("#wave"), tip = $("#tip");
+
+const name = t => t.title + (t.version ? ` (${t.version})` : "");
+function keyChip(k) { if (!k) return '<span class="a">?</span>'; const n = parseInt(k); return `<span class="key" style="background:hsl(${(n - 1) * 30} 55% ${k.endsWith("A") ? 34 : 44}%)">${esc(k)}</span>`; }
+function playBtn(n) { const t = S.tracks[n]; return `<button class="play" data-play="${n}" ${t.audio ? "" : "disabled"} aria-label="Preview ${esc(t.title)}" title="${t.audio ? "Preview" : "No audio file linked yet"}">&#9654;</button>`; }
+function trackCell(t) { return `<div class="t">${esc(t.title)}${t.version ? ` <span class="a">(${esc(t.version)})</span>` : ""}</div><div class="a">${esc(t.artist)}</div>`; }
+function scoreBars(s) {
+  const one = (label, v, cls = "", title = "") => `<div class="sc ${cls}" title="${esc(title)}">${label}<b>${v}</b><i><u style="width:${v}%"></u></i></div>`;
+  return `<div class="scores">${one("Fit", s.compatibility, "", "How well the two fit musically")}${one("Difficulty", s.difficulty, "", "How hard the blend is to pull off")}${one("Novelty", s.novelty, "", "How unexpected the pairing is")}${one("Confidence", s.confidence, "conf", s.confidence_note)}</div>`;
+}
+function thumbs(a, b, r) { return `<button class="thumb ${r > 0 ? "on" : ""}" data-rate="${a},${b},1" aria-label="This works" title="This works">&#128077;</button><button class="thumb ${r < 0 ? "on" : ""}" data-rate="${a},${b},-1" aria-label="This does not work" title="Does not work">&#128078;</button>`; }
+const advice = o => level === "flow" ? o.plain : o.tech;
+const pos = t => skyView === "sound" ? (t.sx == null ? null : [t.sx, t.sy]) : [t.x, t.y];
+const trickBtn = (a, b, origin) => `<button class="ghost" data-trick="${a},${b},${esc(origin)}" title="Keep this as a Trick you can practise and send to rekordbox">Save as Trick</button>`;
+const tsec = v => v == null ? "" : mmss(v);
+
+/* ---------------------------------------------------------------- Explore */
+function renderExplore() {
+  if (!S.tracks.length) { $("#main").innerHTML = `<h1>Nothing here yet</h1><p class="sub">COLLIDE works on your own music. Bring some in and this becomes a playground.</p><button class="go" data-goto="prepare">Bring in your music</button>`; return; }
+  if (!tab) tab = S.heard >= 3 ? "feed" : "universe";
+  $("#main").innerHTML = `<h1>Explore</h1><p class="sub">Your collection as a playground. Pick any track and see where it could go.</p>
+    <div class="tabs">${[["feed", "Found for you"], ["universe", "Universe"], ["moves", "Moves"], ["tricks", "Tricks"], ["crate", "Crate"]].map(([k, v]) => `<button data-tab="${k}" class="${tab === k ? "on" : ""}">${v}</button>`).join("")}</div><div id="pane"></div>`;
+  ({feed: renderFeed, universe: renderUniverse, moves: renderMoves, tricks: renderTricks, crate: renderCrate})[tab]();
+}
+function renderUniverse() {
+  if (skyView === "sound" && S.heard < 5) skyView = "mix";
+  const views = [["mix", "What mixes", true, "Around the circle is key, out from the centre is tempo. Close together usually means they mix."],
+    ["sound", "What sounds alike", S.heard >= 5, S.heard >= 5 ? "Close together means a similar sound, from an early fingerprint of your audio. Only tracks COLLIDE has listened to appear." : "Needs COLLIDE to listen to at least 5 of your tracks (Prepare)."],
+    ["vocal", "Vocals", false, "Planned: tracks linked by shared words and phrases."], ["odd", "Surprises", false, "Planned: connections that tempo, key and overall sound cannot explain."]];
+  $("#pane").innerHTML = `<div class="tabs" style="margin-bottom:10px">${views.map(([k, v, ok, tipText]) => `<button ${ok ? `data-sky="${k}"` : "disabled style='opacity:.4;cursor:default'"} class="${skyView === k ? "on" : ""}" title="${esc(tipText)}">${v}${ok ? "" : k === "sound" ? "" : " (planned)"}</button>`).join("")}</div>
+    <div class="bar"><input class="wide" id="find" list="tracks" placeholder="Jump to a track" aria-label="Jump to a track"><span class="a">${esc(views.find(v => v[0] === skyView)[3])} Scroll to zoom, drag to move.</span></div>
+    <datalist id="tracks">${S.tracks.map(t => `<option value="${esc(t.artist + " - " + t.title)}">`).join("")}</datalist>
+    <div class="uni"><canvas id="sky"></canvas><div class="side" id="side"></div></div>`;
+  $("#find").onchange = ev => { const t = S.tracks.find(t => t.artist + " - " + t.title === ev.target.value); if (t && t.n !== sel) select(t.n); };
+  const c = $("#sky");
+  c.onwheel = ev => { ev.preventDefault(); cam.z = Math.min(8, Math.max(0.7, cam.z * (ev.deltaY < 0 ? 1.15 : 0.87))); drawSky(); };
+  c.onpointerdown = ev => { drag = {x: ev.clientX, y: ev.clientY, cx: cam.x, cy: cam.y, moved: false}; c.setPointerCapture(ev.pointerId); };
+  c.onpointermove = ev => {
+    if (drag) { const dx = ev.clientX - drag.x, dy = ev.clientY - drag.y; if (Math.abs(dx) + Math.abs(dy) > 4) drag.moved = true; cam.x = drag.cx + dx; cam.y = drag.cy + dy; drawSky(); return; }
+    const n = nearest(ev);
+    if (n == null) { tip.style.display = "none"; c.style.cursor = "grab"; return; }
+    const t = S.tracks[n]; c.style.cursor = "pointer";
+    tip.innerHTML = `<b>${esc(name(t))}</b><br><span class="a">${esc(t.artist)}</span><br>${t.bpm ?? "?"} BPM · ${esc(t.key || "?")}`;
+    tip.style.display = "block"; tip.style.left = ev.clientX + 14 + "px"; tip.style.top = ev.clientY + 12 + "px";
+  };
+  c.onpointerup = ev => { const was = drag; drag = null; if (was && !was.moved) { const n = nearest(ev); if (n != null) select(n); } };
+  c.onpointerleave = () => tip.style.display = "none";
+  drawSky(); renderSide();
+}
+function skyGeom() { const c = $("#sky"), w = c.clientWidth, h = c.clientHeight, R = Math.min(w, h) * 0.46 * cam.z; return {c, w, h, R, ox: w / 2 + cam.x, oy: h / 2 + cam.y}; }
+function nearest(ev) {
+  const {c, R, ox, oy} = skyGeom(), r = c.getBoundingClientRect(), mx = ev.clientX - r.left, my = ev.clientY - r.top;
+  let best = null, bd = 14 * 14;
+  for (const t of S.tracks) { const p = pos(t); if (!p) continue; const d = (ox + p[0] * R - mx) ** 2 + (oy + p[1] * R - my) ** 2; if (d < bd) { bd = d; best = t.n; } }
+  return best;
+}
+function drawSky() {
+  const c = $("#sky"); if (!c) return;
+  const {w, h, R, ox, oy} = skyGeom(), dpr = devicePixelRatio || 1;
+  c.width = w * dpr; c.height = h * dpr; const g = c.getContext("2d"); g.scale(dpr, dpr);
+  g.strokeStyle = "#232734"; g.fillStyle = "#5d6475"; g.font = "11px system-ui"; g.textAlign = "center";
+  if (skyView === "mix") {
+    for (const bpm of [80, 100, 120, 140, 160, 180]) { const r = (0.14 + 0.86 * (bpm - 60) / 125) * R; g.beginPath(); g.arc(ox, oy, r, 0, 7); g.stroke(); g.fillText(bpm, ox, oy - r - 3); }
+    for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2 - Math.PI / 2 + 0.13; g.fillStyle = `hsl(${k * 30} 55% 60%)`; g.fillText(k + 1, ox + Math.cos(a) * R * 1.07, oy + Math.sin(a) * R * 1.07 + 4); }
+  }
+  const col = {easy: "#5fd08a", medium: "#f0c04a", hard: "#ff6b6b"};
+  if (sel != null && pos(S.tracks[sel])) for (const o of nexts) { const a = pos(S.tracks[sel]), b = pos(S.tracks[o.n]); if (!b) continue; g.strokeStyle = col[o.difficulty]; g.globalAlpha = .55; g.lineWidth = 1.4; g.beginPath(); g.moveTo(ox + a[0] * R, oy + a[1] * R); g.lineTo(ox + b[0] * R, oy + b[1] * R); g.stroke(); }
+  g.globalAlpha = 1; const lit = new Set(nexts.map(o => o.n));
+  for (const t of S.tracks) {
+    const p = pos(t); if (!p) continue;
+    const x = ox + p[0] * R, y = oy + p[1] * R, n = t.key ? parseInt(t.key) : 0, r = 2.2 + t.energy * 0.32;
+    g.globalAlpha = sel == null || t.n === sel || lit.has(t.n) ? 1 : 0.28;
+    g.fillStyle = t.key ? `hsl(${(n - 1) * 30} 60% ${t.key.endsWith("A") ? 55 : 68}%)` : "#6b7280";
+    g.beginPath(); g.arc(x, y, t.n === sel ? r + 3 : r, 0, 7); g.fill();
+    if (t.n === sel) { g.strokeStyle = "#fff"; g.lineWidth = 2; g.stroke(); }
+  }
+  g.globalAlpha = 1;
+}
+async function select(n) { sel = n; nexts = []; stretch = []; if (view === "explore" && tab === "universe") { drawSky(); renderSide(); } const r = await get(`/api/next?n=${n}&level=${level}`); if (sel !== n) return; nexts = r.options; stretch = r.stretch; if (view === "explore" && tab === "universe") { drawSky(); renderSide(); } }
+function optionHtml(a, o, big = false) {
+  const t = S.tracks[o.n];
+  return `<div class="opt"><div class="row">${playBtn(o.n)}<div class="grow"><div class="t">${esc(name(t))}</div><div class="a">${esc(t.artist)} · ${t.bpm ?? "?"} · ${esc(t.key || "?")}</div></div><span class="d ${o.difficulty}">${o.difficulty}</span></div>
+    <div class="plain">${esc(o.steps ? "A step up from easy. Here is how to try it:" : advice(o))}</div>${o.steps ? `<ol class="steps">${o.steps.map(x => `<li>${esc(x)}</li>`).join("")}</ol>` : ""}${level === "flow" ? "" : scoreBars(o.scores)}
+    <div class="row" style="margin-top:6px"><button class="ghost" data-select="${o.n}">Go here</button>${trickBtn(a, o.n, "universe")}<span class="grow"></span>${thumbs(a, o.n, o.rating)}</div></div>`;
+}
+function renderSide() {
+  const el = $("#side"); if (!el) return;
+  if (sel == null) { el.innerHTML = `<h3>Pick a track</h3><p class="a">Click any dot, or type a name above. You will see what it could mix into at your level, and the moves you can try from it.</p>`; return; }
+  const t = S.tracks[sel];
+  el.innerHTML = `<div class="row" style="display:flex;gap:10px;align-items:center">${playBtn(sel)}<div><h3>${esc(name(t))}</h3><div class="a">${esc(t.artist)}</div></div></div>
+    <p class="a" style="margin:8px 0 0">${t.bpm ?? "?"} BPM · ${keyChip(t.key)} · energy ${t.energy}/10${t.genres.length ? " · " + esc(t.genres.join(", ")) : ""}</p>
+    <p class="src">${t.tempo_from ? `Tempo from ${esc(t.tempo_from)} (trust ${t.tempo_trust}%)${t.bpm_alt ? `, could also be counted as ${t.bpm_alt}` : ""}` : "No tempo yet"}${t.key_from ? ` · key from ${esc(t.key_from)} (trust ${t.key_trust}%)` : ""}</p>
+    <div class="bar" style="margin:0 0 6px">${S.moves.filter(m => m.params.some(p => p.type === "track")).map(m => `<button class="ghost" data-move="${esc(m.name)}">${esc(m.title)}</button>`).join("")}<button class="ghost" data-booth="${sel}">Play from here</button></div>
+    <div class="cap" style="margin:12px 0 0">Could go into${level === "chaos" ? " (most surprising first)" : ""}</div>
+    ${nexts.length ? nexts.map(o => optionHtml(sel, o)).join("") : `<p class="a">${t.bpm ? "Looking, or nothing at this level. Try a higher level." : "COLLIDE has no tempo for this track yet. Let it listen to the file (Prepare)."}</p>`}
+    ${stretch.length ? `<div class="cap" style="margin:16px 0 0;color:var(--accent2)">Stretch yourself</div>${stretch.map(o => optionHtml(sel, o)).join("")}` : ""}`;
+}
+function renderMoves() {
+  if (!moveName && S.moves.length) moveName = S.moves[0].name;
+  const m = S.moves.find(x => x.name === moveName), pre = sel != null ? S.tracks[sel].artist + " - " + S.tracks[sel].title : "";
+  const broken = Object.entries(S.broken).map(([k, v]) => `<div class="banner err">"${esc(k)}" failed to load and was skipped: ${esc(v)}</div>`).join("");
+  $("#pane").innerHTML = `${broken}<div class="cards">${S.moves.map(x => `<button class="card ${x.name === moveName ? "on" : ""}" data-pick="${esc(x.name)}"><span class="stage">${x.stage === "working" ? "works" : "early"}</span><h3>${esc(x.title)}</h3><p>${esc(x.description)}</p></button>`).join("")}</div>
+    ${m ? `<form class="form" id="mform">${m.params.map((p, i) => p.type === "track"
+      ? `<label>${esc(p.label)}<input class="wide" name="${esc(p.name)}" list="tracks2" value="${i === 0 ? esc(pre) : ""}" placeholder="Start typing an artist or title" ${p.optional ? "" : "required"}></label>`
+      : `<label style="max-width:170px;min-width:120px">${esc(p.label)}<input name="${esc(p.name)}" type="number" min="1" max="200" value="${esc(p.default ?? "")}"></label>`).join("")}<button class="go">Run</button></form>
+      <datalist id="tracks2">${S.tracks.map(t => `<option value="${esc(t.artist + " - " + t.title)}">`).join("")}</datalist><div id="mout"></div>` : ""}
+    <h2>Coming once COLLIDE can listen to your audio</h2><p class="sub">Designed and researched, not built. Each one has a test it must pass first (docs/EXPERIMENTS.md).</p>
+    <div class="cards">${S.planned.map(x => `<div class="card soon"><span class="stage">planned</span><h3>${esc(x.title)}</h3><p>${esc(x.description)}</p></div>`).join("")}</div>`;
+  const form = $("#mform");
+  if (form) form.onsubmit = async ev => {
+    ev.preventDefault(); $("#mout").innerHTML = '<p class="a">Working...</p>';
+    const r = await post("/api/move/" + moveName, {...Object.fromEntries(new FormData(form)), _level: level});
+    if (r.error) { $("#mout").innerHTML = `<div class="banner err">${esc(r.error)}</div>`; return; }
+    const cols = level === "flow" ? r.columns.filter(c => c !== "Mix in from previous" && c !== "Key" && c !== "BPM") : r.columns;
+    $("#mout").innerHTML = `<p class="sub">${esc(r.summary)}</p><table><thead><tr><th></th>${cols.map(c => `<th>${esc(c)}</th>`).join("")}<th>${level === "flow" ? "How to mix it" : "Scores (kept separate on purpose)"}</th><th></th></tr></thead><tbody>${r.rows.map(row =>
+      `<tr><td style="white-space:nowrap">${row._n != null ? playBtn(row._n) : ""}${row._n2 != null ? " " + playBtn(row._n2) : ""}</td>${cols.map(c => `<td>${c === "Key" ? keyChip(row[c]) : c === "Title" ? `<span class="t">${esc(row[c])}</span>` : esc(row[c])}</td>`).join("")}
+       <td style="min-width:250px">${row._scores ? (level === "flow" ? `<span class="a">${esc(row._plain)}</span>` : scoreBars(row._scores)) : ""}</td><td style="white-space:nowrap">${row._pair ? trickBtn(row._pair[0], row._pair[1], moveName) + " " + thumbs(row._pair[0], row._pair[1], row._rating) : ""}</td></tr>`).join("")}</tbody></table>`;
+  };
+}
+async function renderFeed() {
+  $("#pane").innerHTML = '<p class="a">Looking through your library...</p>';
+  const items = await get("/api/feed");
+  if (view !== "explore" || tab !== "feed") return;
+  if (!items.length) { $("#pane").innerHTML = `<div class="fi"><span class="tag">Nothing to report yet</span><h3>COLLIDE has not listened to your music</h3><p>This feed only shows things found in your own audio: tempos Spotify got wrong, tracks that sound alike across genres, tracks that go with everything. ${S.linked ? `You have ${S.linked} tracks linked and ${S.heard} listened to.` : "Bring some audio in first."}</p><button class="go" data-goto="prepare">${S.linked ? "Start listening" : "Bring in your music"}</button></div>`; return; }
+  const tags = {correction: "Corrected", check: "Worth a check", twins: "Sound-alikes", glue: "Glue track", loner: "Hard to reach", unsure: "Not sure", quality: "File quality"};
+  $("#pane").innerHTML = `<p class="sub">Found in your own library by listening to it. ${S.heard} of ${S.tracks.length} tracks listened to so far.</p>` + items.map(i => `<div class="fi"><span class="tag">${esc(tags[i.kind] || i.kind)}</span><h3>${esc(i.title)}</h3><p>${esc(i.body)}</p>
+    <div class="chips">${i.tracks.map(n => `<span class="chip">${playBtn(n)}<button class="thumb" style="opacity:1" data-explore="${n}">${esc(S.tracks[n].title)}</button></span>`).join("")}
+    ${i.action === "trick" && i.tracks.length === 2 ? trickBtn(i.tracks[0], i.tracks[1], "feed") : ""}${i.action === "wormhole" ? `<button class="ghost" data-move="wormhole">Open Wormhole</button>` : ""}</div></div>`).join("");
+}
+async function renderTricks(fresh) {
+  T = fresh || await get("/api/tricks");
+  if (view !== "explore" || tab !== "tricks") return;
+  const pb = T.playbook, cards = T.tricks.map(k => { const a = S.tracks[k.na], b = S.tracks[k.nb]; return `<form class="tk" data-id="${esc(k.id)}">
+    <div class="pair"><span class="d ${k.difficulty}">${esc(k.difficulty)}</span><input name="name" value="${esc(k.name)}" aria-label="Trick name" style="flex:1;min-width:200px;font-weight:650">
+      <span class="a">practised ${k.practised}${k.practised ? `, worked ${k.worked}` : ""}</span></div>
+    <div class="grid"><div><label>Playing</label><div class="pair"><button type="button" class="play" data-playat="${k.na},${k.out_at ?? 0}" ${a.audio ? "" : "disabled"} aria-label="Play from the out point">&#9654;</button><div><div class="t">${esc(name(a))}</div><div class="a">${esc(a.artist)} · ${a.bpm ?? "?"} · ${esc(a.key || "?")}</div></div></div>
+        <label style="margin-top:8px">Start the move at (m:ss)<input name="out_at" value="${tsec(k.out_at)}" placeholder="e.g. 3:12" inputmode="numeric"></label></div>
+      <div><label>Coming in</label><div class="pair"><button type="button" class="play" data-playat="${k.nb},${k.in_at ?? 0}" ${b.audio ? "" : "disabled"} aria-label="Play from the in point">&#9654;</button><div><div class="t">${esc(name(b))}</div><div class="a">${esc(b.artist)} · ${b.bpm ?? "?"} · ${esc(b.key || "?")}</div></div></div>
+        <label style="margin-top:8px">Bring it in from (m:ss)<input name="in_at" value="${tsec(k.in_at)}" placeholder="e.g. 0:30" inputmode="numeric"></label></div></div>
+    <label>How to do it</label><textarea name="technique">${esc(k.technique)}</textarea>
+    ${k.needs.length ? `<p class="a" style="margin:6px 0 0">Needs: ${esc(k.needs.join(", "))}</p>` : ""}
+    <label style="margin-top:8px">Your notes</label><textarea name="note" placeholder="What worked, what to watch for">${esc(k.note)}</textarea>
+    <div class="pair" style="margin-top:10px"><button class="go">Save changes</button><button type="button" class="ghost" data-practise="${esc(k.id)},1">Practised, it worked</button><button type="button" class="ghost" data-practise="${esc(k.id)},0">Practised, needs work</button><span style="flex:1"></span><button type="button" class="ghost" data-deltrick="${esc(k.id)}">Delete</button></div></form>`; }).join("");
+  $("#pane").innerHTML = `<p class="sub">Tricks are discoveries you decide to keep: two tracks, where to do it, how, and your own notes. Save one from any suggestion. They go to rekordbox with your next export, and timed ones become memory cues.</p>
+    <div class="fi"><span class="tag">Your playbook</span><h3>${pb.tricks || 0} tricks · ${pb.practised || 0} practice runs · ${(pb.likes || 0) + (pb.dislikes || 0)} ratings</h3>${(pb.findings || []).map(f => `<p>${esc(f)}</p>`).join("")}</div>
+    ${cards || '<p class="a">No tricks yet. Look for "Save as Trick" on any suggestion in Universe, Moves or the feed.</p>'}`;
+  document.querySelectorAll("form.tk").forEach(f => f.onsubmit = async ev => { ev.preventDefault(); const res = await post("/api/trick/update", {id: f.dataset.id, ...Object.fromEntries(new FormData(f))}); await renderTricks(res); if (res.error) { const box = document.createElement("div"); box.className = "banner err"; box.textContent = res.error; $("#pane").prepend(box); } });
+}
+function renderCrate() {
+  const q = query.toLowerCase().split(/\s+/).filter(Boolean);
+  let rows = S.tracks.filter(t => { const hay = (t.artist + " " + t.title + " " + t.version + " " + t.genres.join(" ") + " " + t.label + " " + t.key).toLowerCase(); return q.every(w => hay.includes(w)); });
+  if (sortKey) rows = rows.slice().sort((a, b) => { const x = a[sortKey] ?? "", y = b[sortKey] ?? ""; return (typeof x === "number" && typeof y === "number" ? x - y : String(x).localeCompare(String(y), undefined, {numeric: true})) * sortDir; });
+  $("#pane").innerHTML = `<div class="bar"><input type="search" id="q" placeholder="Search ${S.tracks.length} tracks" value="${esc(query)}" aria-label="Search tracks"><span class="a">${rows.length} shown</span></div>
+    <table><thead><tr><th></th><th data-sort="title">Track</th><th data-sort="bpm">BPM</th><th data-sort="key">Key</th><th data-sort="energy">Energy</th><th>Genres</th><th data-sort="year">Year</th><th></th></tr></thead>
+    <tbody>${rows.map(t => `<tr><td>${playBtn(t.n)}</td><td>${trackCell(t)}</td><td class="num">${t.bpm ?? ""}</td><td>${keyChip(t.key)}</td><td class="num a">${t.energy}</td><td class="a">${esc(t.genres.join(", "))}</td><td class="num a">${esc(t.year)}</td><td><button class="ghost" data-explore="${t.n}">Explore</button></td></tr>`).join("")}</tbody></table>`;
+  const box = $("#q"); box.oninput = () => { query = box.value; const pos = box.selectionStart; renderCrate(); const b = $("#q"); b.focus(); b.setSelectionRange(pos, pos); };
+}
+
+/* ------------------------------------------------------------------- Play */
+async function renderPlay() {
+  const list = `<datalist id="tracks3">${S.tracks.map(t => `<option value="${esc(t.artist + " - " + t.title)}">`).join("")}</datalist>`;
+  if (booth == null) { $("#main").innerHTML = `<h1>Play</h1><p class="sub">A booth companion. Tell it what is playing and it shows where you could go next, at your level. Tap a suggestion when you mix into it.</p><div class="bar"><input class="wide" id="bfind" list="tracks3" placeholder="What is playing now?" aria-label="What is playing now" autofocus></div>${list}`; }
+  else {
+    const t = S.tracks[booth];
+    $("#main").innerHTML = `<div class="now"><div class="cap" style="margin:0 0 6px">Now playing</div><div class="big">${esc(name(t))}</div><div class="by">${esc(t.artist)}</div>
+      <p class="a" style="margin:10px 0 0">${t.bpm ?? "?"} BPM · ${keyChip(t.key)} · energy ${t.energy}/10${trail.length > 1 ? ` · ${trail.length} tracks so far` : ""}</p></div>
+      <div class="bar"><input class="wide" id="bfind" list="tracks3" placeholder="Playing something else? Type it here" aria-label="Change the playing track"><button class="ghost" data-twist="${booth}">Plot twist</button><button class="ghost" id="breset">Start over</button></div>${list}
+      <div class="nexts" id="bnext"><p class="a">Looking...</p></div>`;
+    $("#breset").onclick = () => { booth = null; trail = []; renderPlay(); };
+    const opts = await get(`/api/next?n=${booth}&level=${level}`);
+    if (view !== "play" || booth !== t.n) return;
+    const fresh = opts.filter(o => !trail.includes(o.n)).slice(0, 6);
+    $("#bnext").innerHTML = fresh.length ? fresh.map(o => { const b = S.tracks[o.n]; return `<button class="nx" data-boothgo="${o.n}"><span class="d ${o.difficulty}" style="float:right">${o.difficulty}</span><div class="big">${esc(name(b))}</div><div class="a" style="font-size:14px">${esc(b.artist)} · ${b.bpm ?? "?"} · ${esc(b.key || "?")}</div><p class="plain">${esc(advice(o))}</p></button>`; }).join("")
+      : '<p class="a">Nothing left at this level that you have not played. Try a higher level or a plot twist.</p>';
+  }
+  const f = $("#bfind"); if (f) f.onchange = () => { const t = S.tracks.find(t => t.artist + " - " + t.title === f.value); if (t) boothGo(t.n); };
+}
+function boothGo(n) { booth = n; if (!trail.includes(n)) trail.push(n); renderPlay(); }
+
+/* ---------------------------------------------------------------- Prepare */
+async function renderPrepare() {
+  const pr = S.progress, k = S.kit, n = S.tracks.length, f = pr.files;
+  $("#main").innerHTML = `<h1>Prepare</h1><p class="sub">Everything between finding music and standing behind the decks.</p>
+    <div class="step"><h2>How COLLIDE fits with rekordbox</h2><p class="a">COLLIDE is an app on this computer that opens in a browser tab. It is not a website and nothing leaves your machine. rekordbox stays where you perform; COLLIDE is where you get ready.</p>
+      <div class="flow"><div><b>1. Your music</b>Files you already own, wherever they are on this computer.</div><div><b>2. Bring it in</b>Drop your rekordbox collection, playlists or tracks below.</div><div><b>3. COLLIDE listens</b>Tempo, key, quality and how each track sounds.</div><div><b>4. Explore</b>Find routes, pairings and Tricks worth keeping.</div><div><b>5. Back to rekordbox</b>Notes, playlists and Trick cues, as a file you import.</div><div><b>6. Play</b>rekordbox exports to USB or drives your controller, as usual.</div></div></div>
+    <div class="step"><h2>1. Bring in your music</h2>
+      <div class="drop" id="drop"><b>Drop files here</b>A rekordbox collection (.xml), Spotify playlists from Exportify (.csv), or audio files. <label style="cursor:pointer;color:var(--accent2)">Or choose files<input type="file" id="pick" multiple hidden></label>
+        <div style="margin-top:8px"><label class="chk" style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" id="asmix"> These audio files are recordings of my own sets</label></div></div>
+      <div class="bar" style="margin-top:12px"><input class="wide" id="folder" placeholder="Or paste a music folder path, e.g. D:\\Music\\DJ" aria-label="Music folder path"><button class="ghost" id="addfolder">Add folder</button></div>
+      <p class="a" id="have">Right now: ${n} tracks · ${S.linked} with an audio file · ${S.heard} listened to${S.has_xml ? " · rekordbox collection loaded" : ""}${S.spotify_lists ? ` · ${S.spotify_lists} Spotify playlists` : ""}${S.music.length ? ` · folders: ${esc(S.music.join(", "))}` : ""}${S.mixes.length ? ` · ${S.mixes.length} recorded sets stored for later` : ""}</p>
+      <p class="a">Dropped audio is copied into your Incoming folder. A folder you add by path is read where it is and never moved or changed. Whole libraries are best added by path or through your rekordbox collection, which already knows where every file is.</p>
+      <div class="bar"><button class="go" id="listen">${S.heard ? "Check for new music and listen" : "Match, check and listen"}</button>${S.ffmpeg ? "" : '<span class="a" style="color:var(--warn)">FFmpeg is not installed. Files can be found but not verified until it is.</span>'}</div><div id="job"></div>
+      <div class="bar" style="margin-top:8px"><button class="ghost" id="watchbtn">${S.watch ? "Pause watching" : "Watch my Incoming folder"}</button><span class="a" id="watchnote">${S.watch ? "On: new files are checked on their own while this window is open, and again after a restart." : "Off: files are only checked when you press the button above."} ${esc(S.watch_note || "")}</span></div>
+      <p class="a">Safety: ${esc(S.defender)} New files are refused if they are disguised programs, must pass a Defender scan on Windows, and must decode from start to end. That lowers risk; it cannot prove a file is harmless.</p>
+      ${pr.requested ? `<div class="kpis" style="margin-top:12px"><div class="kpi"><b>${pr.verified}</b>of ${pr.requested} verified</div><div class="kpi"><b>${pr.review}</b>awaiting your review</div><div class="kpi"><b>${pr.waiting}</b>waiting</div><div class="kpi"><b>${pr.missing}</b>missing</div></div>
+        <p class="a">${[[f.unmatched, "not on your lists"], [f.duplicate, "duplicates"], [f.superseded, "superseded by better copies"], [f.failed, "failed"]].filter(x => x[0]).map(x => x[0] + " " + x[1]).join(" · ")}${pr.queued ? ` · ${pr.queued} still queued` : ""}</p>` : ""}
+      <p class="a">New audio lands in <code>${esc(S.folders.incoming)}</code>. Only verified files are copied to <code>${esc(S.folders.library)}</code>. Review copies and the missing list go to <code>${esc(S.folders.review)}</code>.</p></div>
+    ${S.review.length ? `<div class="step"><h2>Needs your decision (${S.review.length})</h2><p class="a">These matched a track you asked for but did not pass. Nothing suspicious enters the verified library unless you approve it. Originals are never moved or deleted.</p><div id="revmsg" class="a"></div>
+      <div class="bar"><label class="chk" style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" id="revall"> Tick all</label><button class="ghost" id="revok">Approve ticked</button><button class="ghost" id="revno">Keep ticked out</button></div>
+      ${S.review.map(i => `<div class="check"><input type="checkbox" class="revtick" value="${i.id}" aria-label="Select ${esc(i.name)}"><b style="width:108px;color:var(--${i.state === "wrong_version" ? "bad" : "warn"})">${esc(i.label.toUpperCase())}</b><span style="flex:1"><span class="t">${esc(i.name)}</span> <span class="a">${esc(i.quality)} · ${esc(i.length)}</span><br><span class="a">wanted: ${esc(i.track)}</span><br>${esc(i.why.join("; "))}</span>
+        <span style="white-space:nowrap"><button class="ghost" data-decide="${i.id},1">${i.approve === "version" ? "It is the right version" : i.approve === "replace" ? "Use this one" : "It is fine, approve"}</button> <button class="ghost" data-decide="${i.id},0">Keep out</button></span></div>`).join("")}</div>` : ""}
+    ${S.blocked.length ? `<div class="step"><h2>Blocked (${S.blocked.length})</h2><p class="a">Found in your Incoming folder and not opened. They are still there; delete them yourself if you did not expect them.</p>
+      ${S.blocked.map(b => `<div class="check"><b style="width:108px;color:var(--bad)">BLOCKED</b><span><span class="t">${esc(b.name)}</span><br>${esc(b.why)}</span></div>`).join("")}</div>` : ""}
+    ${pr.requested ? `<div class="step"><h2>Still missing (${S.missing_count})</h2><p class="a">Tracks on your playlists with no file yet, with places to buy them. COLLIDE does not download anything and cannot see prices (Bandcamp turns away automated lookups), so free and name-your-price releases show up on the pages these links open: Bandcamp first, SoundCloud for artist giveaways, then the shops. Save what you get into your Incoming folder and it is checked and matched from there.${Object.keys(S.overlap).length ? " Shared between playlists: " + Object.entries(S.overlap).map(([k, n]) => esc(k) + " (" + n + ")").join(", ") + "." : ""}</p>
+      <div class="bar"><input class="wide" id="missq" placeholder="Filter by artist, title or label" aria-label="Filter missing tracks"><button class="ghost" id="missshow">Show the list</button></div><div id="misslist"></div></div>` : ""}
+    ${S.unsourced || (S.progress.verified || 0) ? `<div class="step"><h2>Where your files came from</h2><p class="a">${S.unsourced} verified file${S.unsourced === 1 ? " has" : "s have"} no recorded source. Recording it once (bought, from the artist, open licence, your own) keeps a record you can show a venue or label, and travels with the file if you rename it.</p>
+      <div class="bar"><button class="ghost" id="srcshow">Show files</button></div><div id="srclist"></div></div>` : ""}
+    ${S.playlists.length ? `<div class="step"><h2>2. Set order</h2><div class="bar"><select id="pl" aria-label="Playlist">${S.playlists.map((x, i) => `<option value="${i}" ${i == prep.p ? "selected" : ""}>${esc(x.name)} (${x.count})</option>`).join("")}</select>
+      <select id="arc" aria-label="Set shape"><option value="peak">Build to a peak, then ease off</option><option value="rise">Build all the way</option><option value="keep">Keep my order, smooth neighbours</option></select>
+      <a class="ghost" id="sheet" target="_blank" style="text-decoration:none">Open gig sheet</a></div><div id="checks"></div><details><summary class="a" style="cursor:pointer;margin-top:8px">Show the running order</summary><div id="order" class="a">Working...</div></details></div>` : ""}
+    <div class="step"><h2>Rekordbox</h2>${(() => { const r = S.rb, when = t => t ? new Date(t * 1000).toLocaleString() : "never";
+      if (!r.found) return `<p class="a">Rekordbox was not found on this computer.</p>`;
+      const dot = r.ok && !r.error ? "accent2" : r.ok ? "warn" : "bad";
+      return `<p class="a"><b style="color:var(--${dot})">${r.ok ? (r.error ? "CONNECTED, STALE" : "CONNECTED") : "NOT READING"}</b> · Rekordbox ${esc(r.version)}${r.running ? " · open now" : ""} · library last changed ${esc(when(r.db_modified))} · read ${esc(when(r.taken))}</p>
+        ${r.error ? `<p class="a" style="color:var(--warn)">${esc(r.error)}</p>` : ""}
+        ${r.music != null ? `<p class="a">${r.music} tracks · ${r.with_cues} with cues · ${r.rated} rated · ${r.playlists} playlists · ${r.sessions} play histories (${r.transitions} transitions, ${r.repeated} repeated: too few to learn your taste from, so they are shown as reminders only)</p>
+        <p class="a">Read only, from a checked copy. Your tracks are used where they already are: ${r.folders.map(f => esc(f[0]) + " (" + f[1] + ")").join(" · ")}</p>
+        ${r.missing.length ? `<p class="a" style="color:var(--bad)">${r.missing.length} tracks point at files that are not there:</p>` + r.missing.slice(0, 8).map(m => `<div class="check"><b style="width:70px;color:var(--bad)">MISSING</b><span>${esc(m.artist)} - ${esc(m.title)}<br><span class="a">${esc(m.path)}</span></span></div>`).join("") : ""}` : ""}
+        <div class="bar"><button class="go" id="rbsend">Send this set to Rekordbox</button><button class="ghost" id="rbsendall">Send every changed playlist</button><button class="ghost" id="rbsync">Re-read Rekordbox</button></div><div id="rbsent"></div>
+        <p class="a">Sends a playlist file (.m3u8) of the paths Rekordbox already has into <code>${esc(r.link)}</code>. It carries no cues, grids or ratings, so importing it cannot change them. In Rekordbox: File &gt; Import &gt; Import Playlist, pick the file. Uses the playlist and arc chosen in step 2.</p>`; })()}</div>
+    <div class="step"><h2>3. Notes and Trick cues by XML (advanced)</h2><p class="a">Adds a short note to each track's comment, a COLLIDE playlist folder, and memory cues for Tricks you gave a time. Your own cues, grids and comments are left alone. You always see a preview first. <b>Not yet tested inside rekordbox itself</b>, so back up your library before importing.</p>
+      ${S.has_xml ? `<div class="bar"><select id="rbp" aria-label="Export profile">${Object.entries(S.export_profiles).map(([p, l]) => `<option value="${p}">${esc(l)}</option>`).join("")}</select><button class="ghost" id="rbprev">Preview</button></div><div id="rbout"></div>`
+        : '<p class="a">Drop your rekordbox collection in above first (rekordbox: File &gt; Export Collection in xml format).</p>'}</div>
+    ${S.playlists.length ? `<div class="step"><h2>4. Pack for the gig</h2><p class="a">Checks the set and the drive, copies the set in playing order with a playlist and gig sheet, then reads every copy back to prove it matches. It uses the playlist and arc chosen in step 2. COLLIDE never formats or erases a drive.</p>
+      <div class="bar"><select id="packdrive" aria-label="Drive"><option value="">Choose a plugged-in drive</option></select><input class="wide" id="packto" placeholder="or paste a folder, e.g. E:\\ or D:\\Gigs" aria-label="Folder or drive"><button class="ghost" id="packcheck">Check</button><button class="go" id="packgo">Pack</button></div>
+      <label class="chk" style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" id="packforce"> Pack what is there anyway, even with FIX items</label><div id="packout"></div>
+      <p class="a">For CDJs, still do the final export from rekordbox: the drive needs rekordbox's own player database for cues, grids and playlists. COLLIDE does not write that.</p></div>` : ""}
+    <div class="step"><h2>Your kit</h2><p class="a">Advice only suggests what your setup can do.</p><form class="form" id="kit" style="margin:0;border:0;padding:0">
+      <label>Controller or players<input name="name" value="${esc(k.name)}" placeholder="e.g. DDJ-FLX4"></label>
+      <label style="max-width:110px;min-width:90px">Decks<select name="decks">${[2, 3, 4].map(d => `<option ${k.decks == d ? "selected" : ""}>${d}</option>`).join("")}</select></label>
+      <label style="max-width:150px;min-width:120px">Tempo fader range<select name="tempo_range">${[6, 8, 10, 16, 100].map(d => `<option value="${d}" ${k.tempo_range == d ? "selected" : ""}>${d === 100 ? "Wide" : "±" + d + "%"}</option>`).join("")}</select></label>
+      ${[["echo", "Echo effect"], ["loops", "Loops"], ["stems", "Stems"], ["key_shift", "Key shift"]].map(([f, l]) => `<label class="chk"><input type="checkbox" name="${f}" ${k[f] ? "checked" : ""}> ${l}</label>`).join("")}
+      <button class="go">Save</button><span class="a" id="kitmsg"></span></form></div>`;
+  const drop = $("#drop"), say = m => { $("#have").innerHTML = m; };
+  const send = async files => {
+    const msgs = []; let i = 0;
+    for (const f of files) { say(`Bringing in ${++i} of ${files.length}: ${esc(f.name)}`); const res = await (await fetch(`/api/import?name=${encodeURIComponent(f.name)}&kind=${$("#asmix").checked ? "mix" : ""}`, {method: "POST", headers: {"X-Collide-Token": TOKEN}, body: f})).json(); msgs.push(res.error ? res.error : `${f.name}: ${res.note || "added (" + res.ok + ")"}`); }
+    await post("/api/reload", {}); S = await get("/api/state"); renderPrepare(); $("#have").innerHTML += "<br>" + msgs.slice(-6).map(esc).join("<br>");
+  };
+  drop.ondragover = ev => { ev.preventDefault(); drop.classList.add("over"); }; drop.ondragleave = () => drop.classList.remove("over");
+  drop.ondrop = ev => { ev.preventDefault(); drop.classList.remove("over"); const fs = [...ev.dataTransfer.files]; if (fs.length) send(fs); };
+  $("#pick").onchange = ev => { const fs = [...ev.target.files]; if (fs.length) send(fs); };
+  $("#addfolder").onclick = async () => { const res = await post("/api/music", {path: $("#folder").value}); if (res.error) say(esc(res.error)); else { await post("/api/reload", {}); S = await get("/api/state"); renderPrepare(); } };
+  $("#listen").onclick = async () => { await post("/api/job", {}); watchJob(); };
+  if ($("#packgo")) { const lvl = {bad: "FIX", warn: "CHECK", ok: "OK"}, col = {bad: "bad", warn: "warn", ok: "accent2"};
+    const show = r => { const rep = r.report; $("#packout").innerHTML = (r.error ? `<p class="a" style="color:var(--bad)">${esc(r.error)}</p>` : "") +
+        (rep ? `<p class="a"><b>${rep.verified} tracks on the drive and verified</b> (${rep.copied} copied now, ${rep.already} already there) in <code>${esc(rep.folder)}</code>.${rep.missing.length ? " No file for: " + esc(rep.missing.slice(0, 5).join("; ")) + (rep.missing.length > 5 ? " ..." : "") + "." : ""}</p>` + rep.failed.map(f => `<div class="check"><b style="width:70px;color:var(--bad)">FAILED</b><span>${esc(f)}</span></div>`).join("") : "") +
+        r.checks.map(c => `<div class="check"><b style="width:70px;color:var(--${col[c.level]})">${lvl[c.level]}</b><span>${esc(c.text)}</span></div>`).join("");
+      const d = $("#packdrive"); if (d.options.length === 1) (r.drives || []).forEach(x => { const o = document.createElement("option"); o.value = x.path; o.textContent = `${x.path} ${x.label} (${x.fs || "?"}, ${(x.free / 1e9).toFixed(1)} GB free)`; d.appendChild(o); }); };
+    const dest = () => $("#packto").value.trim() || $("#packdrive").value;
+    $("#packcheck").onclick = async () => show(await get(`/api/pack?playlist=${prep.p}&arc=${prep.arc}&to=${encodeURIComponent(dest())}`));
+    $("#packgo").onclick = async () => { $("#packgo").disabled = true; $("#packout").textContent = "Copying and verifying ..."; show(await post("/api/pack", {playlist: prep.p, arc: prep.arc, to: dest(), level, force: $("#packforce").checked})); $("#packgo").disabled = false; };
+    get(`/api/pack?playlist=${prep.p}&arc=${prep.arc}&to=`).then(r => { const d = $("#packdrive"); if (d && d.options.length === 1) (r.drives || []).forEach(x => { const o = document.createElement("option"); o.value = x.path; o.textContent = `${x.path} ${x.label} (${x.fs || "?"}, ${(x.free / 1e9).toFixed(1)} GB free)`; d.appendChild(o); }); }); }
+  if ($("#rbsend")) { const shown = r => { $("#rbsent").innerHTML = r.results.map(x => `<div class="check"><b style="width:108px;color:var(--${x.state === "written" ? "accent2" : "dim"})">${esc(x.state.split(":")[0].toUpperCase())}</b><span>${esc(x.playlist)}: ${x.tracks} tracks${x.no_file ? ", " + x.no_file + " without a file left out" : ""}${x.new_to_rekordbox ? ", " + x.new_to_rekordbox + " new to Rekordbox (it will analyse them)" : ""}${x.file ? "<br><span class=a>" + esc(x.file) + "</span>" : ""}</span></div>`).join(""); };
+    $("#rbsend").onclick = async () => shown(await post("/api/rb/send", {playlist: prep.p, arc: prep.arc}));
+    $("#rbsendall").onclick = async () => shown(await post("/api/rb/send", {playlist: "all", arc: prep.arc}));
+    $("#rbsync").onclick = async () => { await post("/api/rb/sync", {}); S = await get("/api/state"); renderPrepare(); }; }
+  $("#watchbtn").onclick = async () => { await post("/api/watch", {on: !S.watch}); S = await get("/api/state"); renderPrepare(); };
+  const ticked = () => [...document.querySelectorAll(".revtick:checked")].map(x => +x.value);
+  const batch = async ok => { const ids = ticked(); if (!ids.length) { $("#revmsg").textContent = "Tick at least one file first."; return; } const r = await post("/api/review", {ids, approve: ok}); S = await get("/api/state"); renderPrepare(); if ($("#revmsg")) $("#revmsg").textContent = r.message || ""; };
+  if ($("#revall")) { $("#revall").onchange = ev => document.querySelectorAll(".revtick").forEach(x => x.checked = ev.target.checked); $("#revok").onclick = () => batch(true); $("#revno").onclick = () => batch(false); }
+  if ($("#missshow")) { let M = null; const draw = () => { const q = $("#missq").value.trim().toLowerCase(); const rows = M.filter(r => !q || (r.artist + " " + r.title + " " + r.label).toLowerCase().includes(q));
+      $("#misslist").innerHTML = `<p class="a">${rows.length} of ${M.length} shown.</p>` + rows.slice(0, 400).map(r => `<div class="check"><span style="flex:1"><span class="t">${esc(r.artist)} - ${esc(r.title)}</span> <span class="a">${esc(r.version)} · ${esc(r.length)}${r.label ? " · " + esc(r.label) : ""}${r.playlists.length > 1 ? " · on " + r.playlists.length + " playlists" : ""}</span></span><span style="white-space:nowrap">${Object.entries(r.links).map(([k, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(k)}</a>`).join(" · ")}</span></div>`).join(""); };
+    $("#missshow").onclick = async () => { const r = await get("/api/missing"); M = r.missing; draw();
+      const P = r.plan, link = (u, t) => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(t)}</a>`;
+      $("#misslist").insertAdjacentHTML("afterbegin", (P.releases.length ? `<h3>One purchase, several tracks</h3>` + P.releases.slice(0, 40).map(x => `<div class="check"><span style="flex:1"><span class="t">${esc(x.artist)} - ${esc(x.release)}</span><br><span class="a">${x.tracks.length} missing tracks: ${esc(x.tracks.join(", "))}</span></span>${link(x.link, "Find the release")}</div>`).join("") : "") +
+        (P.labels.length ? `<h3>Labels you keep coming back to</h3><p class="a">A label's Bandcamp page is where name-your-price releases and discography deals show up.</p>` + P.labels.slice(0, 20).map(x => `<div class="check"><span style="flex:1"><span class="t">${esc(x.label)}</span> <span class="a">${x.count} missing tracks</span></span>${link(x.link, "Find the label")}</div>`).join("") : "") + `<h3>Track by track</h3>`); }; $("#missq").oninput = () => { if (M) draw(); }; }
+  if ($("#srcshow")) { const draw = rows => { $("#srclist").innerHTML = rows.map(r => `<div class="check"><span style="flex:1"><span class="t">${esc(r.name)}</span><br><span class="a">${esc(r.track)}${r.origin ? " · downloaded from " + esc(r.origin) : ""}${r.note ? " · " + esc(r.note) : ""}</span></span><select data-src="${r.id}" aria-label="Source of ${esc(r.name)}">${Object.entries(S.source_kinds).map(([k, v]) => `<option value="${esc(k)}" ${k === r.source ? "selected" : ""}>${esc(v)}</option>`).join("")}</select></div>`).join("") || '<p class="a">No verified files yet.</p>';
+      document.querySelectorAll("[data-src]").forEach(sel => sel.onchange = async () => { await post("/api/source", {id: +sel.dataset.src, source: sel.value, note: ""}); }); };
+    $("#srcshow").onclick = async () => draw((await get("/api/sources")).sources); }
+  watchJob();
+  if ($("#rbprev")) $("#rbprev").onclick = () => rbRun(false);
+  if ($("#pl")) {
+    $("#arc").value = prep.arc;
+    const refresh = async () => {
+      prep = {p: +$("#pl").value, arc: $("#arc").value};
+      $("#sheet").href = `/gig-sheet?playlist=${prep.p}&arc=${prep.arc}&level=${level}`;
+      const [g, o] = await Promise.all([get(`/api/gig?playlist=${prep.p}&arc=${prep.arc}`), get(`/api/order?playlist=${prep.p}&arc=${prep.arc}`)]);
+      if (view !== "prepare" || !$("#checks")) return;
+      $("#checks").innerHTML = g.checks.map(c => `<div class="check"><b style="color:var(--${c.level === "ok" ? "good" : c.level})">${{ok: "OK", warn: "CHECK", bad: "FIX"}[c.level]}</b><span>${esc(c.text)}</span></div>`).join("");
+      $("#order").innerHTML = `<table><tbody>${o.rows.map((row, i) => { const t = S.tracks[row.n]; return `<tr><td class="num a">${i + 1}</td><td>${playBtn(t.n)}</td><td>${trackCell(t)}</td><td class="num">${t.bpm ?? ""}</td><td>${keyChip(t.key)}</td><td>${i ? `<span class="d ${row.difficulty}">${row.difficulty}</span>` : ""}</td><td class="a">${i ? esc(advice(row)) : "Opener"}</td></tr>`; }).join("")}</tbody></table>`;
+    };
+    $("#pl").onchange = $("#arc").onchange = refresh; refresh();
+  }
+  $("#kit").onsubmit = async ev => { ev.preventDefault(); const f = new FormData(ev.target), body = Object.fromEntries(f); for (const b of ["echo", "loops", "stems", "key_shift"]) body[b] = f.has(b); S.kit = await post("/api/kit", body); $("#kitmsg").textContent = "Saved"; };
+}
+async function rbRun(apply) {
+  const res = await post("/api/rekordbox", {profile: $("#rbp").value, apply});
+  $("#rbout").innerHTML = (res.error ? `<div class="banner err">${esc(res.error)}</div>` : "") + (res.collection ? `<div class="banner">${res.written ? `<b style="color:var(--good)">Written:</b> <code>${esc(res.written)}</code>. Safety check passed: only COLLIDE's notes, folder and cues differ from your export. In rekordbox, import it from the rekordbox xml section of the tree.` : "<b>Preview. Nothing has been written.</b>"}<br>
+    ${(res.warnings || []).map(w => `<div class="check"><b style="color:var(--warn);width:70px">WARNING</b><span>${esc(w)}</span></div>`).join("")}Your collection has ${res.collection} tracks; ${res.matched} are in COLLIDE in the same version. ${res.comments} comments would get a note, ${res.cues} memory cues would be added from your Tricks${res.cues_skipped ? ` (${res.cues_skipped} skipped: over the cap, or you already have a cue there)` : ""}, and these playlists go in a folder called '${esc(res.folder)}': ${esc(res.playlists.join(", ") || "none")}.
+    ${res.examples.map(x => `<div class="check"><span><b style="width:auto">${esc(x.track)}</b><br><span class="a">was: ${esc(x.was || "(empty)")}</span><br>now: ${esc(x.now)}</span></div>`).join("")}
+    ${res.written ? "" : '<div style="margin-top:10px"><button class="go" id="rbapply">Looks right, write the file</button></div>'}</div>` : "");
+  if ($("#rbapply")) $("#rbapply").onclick = () => rbRun(true);
+}
+async function watchJob() {
+  clearTimeout(jobTimer);
+  const j = await get("/api/job"), el = $("#job");
+  if (!el) return;
+  if (j.log.length) el.innerHTML = `<div class="log">${j.log.map(esc).join("<br>")}</div>`;
+  if (j.running) { $("#listen").disabled = true; jobTimer = setTimeout(watchJob, 1200); }
+  else if (j.finished && j.finished !== watchJob.seen) { watchJob.seen = j.finished; S = await get("/api/state"); tab = ""; render(); }
+}
+
+/* ------------------------------------------------------------------ shell */
+function render() {
+  document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.view === view));
+  $("#levels").innerHTML = Object.keys(LEVELS).map(l => `<button class="lv ${l === level ? "on" : ""}" data-level="${l}">${l.toUpperCase()}</button>`).join("");
+  $("#lvnote").textContent = LEVELS[level];
+  $("#stats").innerHTML = `${S.tracks.length} tracks · ${S.linked} with audio<br>${S.heard} listened to<br>${S.ratings} rating${S.ratings === 1 ? "" : "s"} from you<br>v${esc(S.version)} · runs only on this computer`;
+  if (view === "explore") renderExplore(); else if (view === "play") renderPlay(); else renderPrepare();
+}
+async function rate(a, b, value, quiet) { const r = await post("/api/rate", {a, b, value}); if (r.ratings) S.ratings = r.ratings; if (!quiet) $("#stats").innerHTML = $("#stats").innerHTML.replace(/\d+ ratings?/, S.ratings + (S.ratings === 1 ? " rating" : " ratings")); }
+function drawWave() {
+  const w = wave.width = wave.clientWidth * devicePixelRatio, h = wave.height = 40 * devicePixelRatio, g = wave.getContext("2d"), done = audio.duration ? audio.currentTime / audio.duration : 0;
+  g.clearRect(0, 0, w, h);
+  if (!peaks.length) { g.fillStyle = "#2a2e39"; g.fillRect(0, h / 2 - 1, w, 2); g.fillStyle = "#ff5c8a"; g.fillRect(0, h / 2 - 1, w * done, 2); return; }
+  const bw = w / peaks.length; peaks.forEach((p, i) => { g.fillStyle = i / peaks.length < done ? "#ff5c8a" : "#4a5060"; const bh = Math.max(1, p * h * 0.92); g.fillRect(i * bw, (h - bh) / 2, Math.max(1, bw - 0.6), bh); });
+}
+async function play(n, at = 0) {
+  const t = S.tracks[n]; if (!t.audio) return;
+  current = n; peaks = []; audio.src = "/audio/" + n; if (at) audio.addEventListener("loadedmetadata", () => { audio.currentTime = at; }, {once: true}); audio.play();
+  $("#now").innerHTML = `<span class="t">${esc(t.title)}</span> <span class="a">${esc(t.artist)}</span>`; drawWave();
+  const p = await get("/api/peaks/" + n); if (current === n) { peaks = p; drawWave(); }
+}
+audio.ontimeupdate = () => { $("#time").textContent = mmss(audio.currentTime) + (audio.duration ? " / " + mmss(audio.duration) : ""); drawWave(); };
+audio.onplay = () => $("#pp").innerHTML = "&#10073;&#10073;"; audio.onpause = () => $("#pp").innerHTML = "&#9654;";
+$("#pp").onclick = () => { if (current != null) audio.paused ? audio.play() : audio.pause(); };
+wave.onclick = ev => { if (audio.duration) audio.currentTime = audio.duration * ev.offsetX / wave.clientWidth; };
+addEventListener("resize", () => { drawWave(); drawSky(); });
+
+document.addEventListener("click", ev => {
+  const hit = s => ev.target.closest(s);
+  let el;
+  if (el = hit("nav button")) { view = el.dataset.view; render(); }
+  else if (el = hit("[data-level]")) { level = el.dataset.level; remember("collide-level", level); render(); if (sel != null) select(sel); }
+  else if (el = hit("[data-tab]")) { tab = el.dataset.tab; renderExplore(); }
+  else if (el = hit("[data-sky]")) { skyView = el.dataset.sky; cam = {x: 0, y: 0, z: 1}; renderUniverse(); }
+  else if (el = hit("[data-goto]")) { view = el.dataset.goto; render(); }
+  else if (el = hit("[data-trick]")) { const [a, b, origin] = el.dataset.trick.split(","); post("/api/trick/save", {a: +a, b: +b, origin}).then(r => { T = r; el.textContent = "Saved to Tricks"; el.disabled = true; }); }
+  else if (el = hit("[data-decide]")) { const [id, ok] = el.dataset.decide.split(",").map(Number); el.disabled = true; post("/api/review", {id, approve: !!ok}).then(async r => { S = await get("/api/state"); renderPrepare(); if ($("#revmsg")) $("#revmsg").textContent = r.message || ""; }); }
+  else if (el = hit("[data-practise]")) { const [id, w] = el.dataset.practise.split(","); post("/api/trick/practise", {id, worked: w === "1"}).then(renderTricks); }
+  else if (el = hit("[data-deltrick]")) { post("/api/trick/delete", {id: el.dataset.deltrick}).then(renderTricks); }
+  else if ((el = hit("[data-playat]")) && !el.disabled) { const [n, at] = el.dataset.playat.split(",").map(Number); play(n, at); }
+  else if ((el = hit("[data-play]")) && !el.disabled) play(+el.dataset.play);
+  else if (el = hit("[data-rate]")) { const [a, b, v] = el.dataset.rate.split(",").map(Number), on = el.classList.contains("on"); el.parentElement.querySelectorAll(".thumb").forEach(x => x.classList.remove("on")); if (!on) el.classList.add("on"); rate(a, b, on ? 0 : v); }
+  else if (el = hit("[data-select]")) select(+el.dataset.select);
+  else if (el = hit("[data-explore]")) { tab = "universe"; renderExplore(); select(+el.dataset.explore); }
+  else if (el = hit("[data-move]")) { moveName = el.dataset.move; tab = "moves"; renderExplore(); }
+  else if (el = hit("[data-pick]")) { moveName = el.dataset.pick; renderMoves(); }
+  else if (el = hit("[data-booth]")) { view = "play"; trail = []; booth = null; boothGo(+el.dataset.booth); render(); }
+  else if (el = hit("[data-boothgo]")) boothGo(+el.dataset.boothgo);
+  else if (el = hit("[data-twist]")) { sel = +el.dataset.twist; moveName = "plot_twist"; view = "explore"; tab = "moves"; render(); }
+  else if ((el = hit("th[data-sort]")) && tab === "crate") { sortDir = sortKey === el.dataset.sort ? -sortDir : 1; sortKey = el.dataset.sort; renderCrate(); }
+});
+const SIDE = new URLSearchParams(location.search).has("side");
+if (SIDE) { document.body.classList.add("side"); view = "play"; document.title = "COLLIDE sidebar"; }
+$("#sidebtn").onclick = () => window.open("/?side=1", "collide-side", "width=430,height=900,resizable=yes");
+get("/api/state").then(s => { S = s; if (!S.tracks.length && !SIDE) view = "prepare"; render(); drawWave(); });
+</script>
+</body>
+</html>

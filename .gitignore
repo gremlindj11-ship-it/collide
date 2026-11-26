@@ -1,0 +1,19 @@
+__pycache__/
+*.pyc
+# never commit personal data: analysis caches, Rekordbox copies, reports, models, audio
+Data/
+collide/data/
+*.db
+*.db-wal
+*.db-shm
+*.jsonl
+reports/
+models/
+*.onnx
+*.mp3
+*.wav
+*.flac
+*.aiff
+*.m4a
+*.m3u8
+.env

@@ -1,0 +1,3 @@
+# optional: lets COLLIDE read Rekordbox's library directly (read-only, from a copy).
+# Pinned to the series tested with Rekordbox 7.2.18; a newer pyrekordbox is only taken after it has been checked.
+pyrekordbox>=0.5,<0.6
