@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>COLLIDE</title>
+<link rel="icon" href="data:,">
+<meta name="description" content="A free, private DJ companion for Rekordbox. Your music never leaves your computer.">
+<style>
+:root{--bg:#0d0f12;--panel:#121418;--line:#22272e;--ink:#e6e8eb;--dim:#8d96a0;--ac:#2fd3a0;--warn:#f0c04a;--bad:#ff6b6b;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:13px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden}
+button,select,input{font:inherit;color:inherit}
+button{background:#1a1e24;border:1px solid #2a3038;border-radius:5px;padding:4px 10px;cursor:pointer}
+button:hover{border-color:#3a434e}button.go{background:var(--ac);color:#05130e;border-color:var(--ac);font-weight:600}
+button:focus-visible,input:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
+.seg{display:inline-flex}.seg button{border-radius:0;margin-left:-1px}.seg button:first-child{border-radius:5px 0 0 5px}.seg button:last-child{border-radius:0 5px 5px 0}
+.seg button.on{background:#173a5a;border-color:#2a5f8e}
+.dim{color:var(--dim)}.tag{font-size:10px;padding:0 5px;border:1px solid #2a3038;border-radius:3px;margin-left:4px;white-space:nowrap}
+.tag.ambitious{color:var(--bad);border-color:#6b1e1e}.tag.skill{color:var(--warn);border-color:#6b5a1e}.tag.easy{color:var(--ac);border-color:#1e6b52}
+/* welcome */
+#welcome{height:100%;overflow:auto;display:grid;place-items:center;padding:24px}
+#welcome .card{max-width:640px}
+#welcome h1{font-size:44px;letter-spacing:.12em;margin:0 0 4px;color:var(--ac)}
+#welcome .lead{font-size:18px;margin:0 0 18px}
+#welcome ol{padding-left:20px;color:var(--dim);font-size:14px}#welcome ol b{color:var(--ink)}
+#welcome .row{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0}
+#welcome .row button{font-size:15px;padding:10px 16px}
+#welcome .small{font-size:12px;color:var(--dim)}
+#status{margin-top:10px;color:var(--warn);min-height:20px}
+/* app */
+#app{display:none;height:100%;grid-template-rows:42px 1fr 52px;grid-template-columns:200px 1fr 360px}
+header{grid-column:1/4;display:flex;align-items:center;gap:10px;padding:0 10px;border-bottom:1px solid var(--line);background:var(--panel)}
+.logo{color:var(--ac);letter-spacing:.14em;font-weight:700}
+#q{flex:0 1 300px;background:#0b0d10;border:1px solid #2a3038;border-radius:5px;padding:4px 8px}
+#listen{white-space:nowrap}.sp{flex:1}
+#left,#center,#right{background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;overflow:hidden}
+#right{border-right:0}
+.ph{padding:6px 10px;border-bottom:1px solid var(--line);display:flex;gap:8px;align-items:center;font-size:12px;color:var(--dim)}
+.scroll{overflow:auto;flex:1}
+#src div{padding:5px 10px;cursor:pointer;display:flex;justify-content:space-between;gap:6px}#src div:hover{background:#181c22}#src div.on{background:#173a5a}
+#src .grp{font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:.08em;padding:10px 10px 2px;cursor:default}#src .grp:hover{background:none}
+#src span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+table{width:100%;border-collapse:collapse}th{position:sticky;top:0;background:var(--panel);text-align:left;font-weight:500;color:var(--dim);padding:4px 8px;border-bottom:1px solid var(--line)}
+td{padding:3px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:260px}tr{cursor:pointer}tbody tr:hover{background:#181c22}tbody tr.on{background:#173a5a}td.num{text-align:right;font-variant-numeric:tabular-nums}
+#mapwrap{flex:1;display:flex;flex-direction:column;position:relative;min-height:0}
+#map{flex:1;width:100%;min-height:0;cursor:grab;touch-action:none}
+#mtip{position:absolute;pointer-events:none;background:#15181d;border:1px solid #2a3038;border-radius:5px;padding:5px 8px;font-size:12px;display:none;z-index:5}
+.tabs{display:flex;border-bottom:1px solid var(--line)}.tabs button{border:0;border-bottom:2px solid transparent;border-radius:0;background:none;padding:8px 12px;color:var(--dim)}.tabs button.on{color:var(--ink);border-color:var(--ac)}
+.msg{padding:8px 10px}
+.item{padding:8px 10px;border-bottom:1px solid var(--line);cursor:pointer;display:grid;grid-template-columns:1fr auto;gap:1px 8px}.item:hover{background:#181c22}
+.item .t{font-size:13px}.item .m{font-size:12px;color:var(--dim);grid-column:1/3}.item .k{font-size:11px;color:var(--dim);font-variant-numeric:tabular-nums}
+.warn{color:var(--warn)}
+footer{grid-column:1/4;display:flex;align-items:center;gap:12px;padding:0 12px;border-top:1px solid var(--line);background:var(--panel)}
+#pp{width:34px;height:34px;border-radius:50%}
+#menu{position:relative}#menu summary{list-style:none;cursor:pointer;padding:3px 9px;border:1px solid #2a3038;border-radius:5px}#menu summary::-webkit-details-marker{display:none}
+#menu .dd{position:absolute;right:0;top:30px;z-index:20;background:#15181d;border:1px solid #2a3038;border-radius:6px;padding:4px;display:flex;flex-direction:column;min-width:230px}
+#menu .dd button{text-align:left;border:0;background:none;padding:8px 10px}#menu .dd button:hover{background:#1f242b}
+@media (max-width:900px){#app{grid-template-columns:1fr;grid-template-rows:42px 45% 1fr 52px}#left{display:none}header{grid-column:1}footer{grid-column:1}#q{display:none}}
+</style>
+</head>
+<body>
+<div id="welcome"><div class="card">
+  <h1>COLLIDE</h1>
+  <p class="lead">A free DJ companion for Rekordbox. It suggests where your set could go next and shows how to get there, as ideas, never as rules.</p>
+  <ol>
+    <li>In Rekordbox: <b>File → Export Collection in xml format</b>.</li>
+    <li>Open that file here. Then, if you like, let COLLIDE <b>listen to your music folder</b> so it can hear energy, drums and sections.</li>
+  </ol>
+  <div class="row"><button class="go" id="openxml">Open my Rekordbox XML</button><button id="demo">Try a demo collection</button></div>
+  <p class="small"><b>Private by design.</b> Everything runs in this browser tab. Your collection and music are never uploaded; there is no account and no tracking. Readings are kept in this browser only, and you can delete them from the ☰ menu.</p>
+  <p class="small">Free and open source (GPL). <a href="https://github.com/gremlindj11-ship-it/collide" style="color:var(--ac)">Code on GitHub</a>. First load fetches about 15 MB of the Python engine, then it is cached.</p>
+  <div id="status"></div>
+</div></div>
+
+<div id="app">
+  <header>
+    <span class="logo">COLLIDE</span>
+    <input id="q" placeholder="Search title, artist, key 8A, bpm 120-128" aria-label="Search">
+    <button id="listen" title="Pick your music folder so COLLIDE can listen. Files stay on your computer.">Let it listen</button>
+    <span class="dim" id="lcount"></span>
+    <span class="sp"></span>
+    <span class="seg" id="assist" title="How much help you get. Separate from where you want to take the music."></span>
+    <details id="menu"><summary aria-label="Menu">☰</summary><div class="dd">
+      <button id="m-xml">Open another Rekordbox XML</button>
+      <button id="m-folder">Choose music folder</button>
+      <button id="m-forget">Forget everything in this browser</button>
+      <button id="m-about">About and privacy</button></div></details>
+  </header>
+  <section id="left"><div class="ph">Collection</div><div class="scroll" id="src"></div></section>
+  <section id="center"><div class="ph"><span class="seg" id="cview"><button data-cv="map">Map</button><button data-cv="list">List</button></span><span id="title"></span><span class="sp"></span><span id="count"></span></div>
+    <div id="mapwrap"><div class="ph" style="border:0"><span class="seg" id="mview"><button data-mv="mix" class="on">What mixes</button></span><span id="mnote"></span></div><canvas id="map"></canvas><div id="mtip"></div></div>
+    <div class="scroll" id="listwrap" style="display:none"><table><thead><tr><th>Title</th><th>Artist</th><th>BPM</th><th>Key</th><th>Feel</th></tr></thead><tbody id="rows"></tbody></table></div>
+  </section>
+  <section id="right">
+    <div class="tabs"><button data-tab="next" class="on">Next</button><button data-tab="cmp">Compare</button><button data-tab="crate">Crate <span id="cn"></span></button></div>
+    <div class="scroll" id="next"></div><div class="scroll" id="cmp" style="display:none"></div><div class="scroll" id="crate" style="display:none"></div>
+  </section>
+  <footer><button id="pp" aria-label="Play or pause">▶</button><div id="now" class="dim">Pick a track. Space plays it (once COLLIDE knows your music folder).</div></footer>
+</div>
+<input type="file" id="fxml" accept=".xml,text/xml" hidden>
+<input type="file" id="fdir" webkitdirectory multiple hidden>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const SR = 11025;
+// ------------------------------------------------------------ storage: this browser only
+const DB = (() => { let db; const open = () => db || (db = new Promise((ok, no) => { const r = indexedDB.open("collide", 1); r.onupgradeneeded = () => r.result.createObjectStore("kv"); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }));
+  const tx = async (mode, f) => { const d = await open(); return new Promise((ok, no) => { const t = d.transaction("kv", mode), s = t.objectStore("kv"), q = f(s); t.oncomplete = () => ok(q && q.result); t.onerror = () => no(t.error); }); };
+  return {get: k => tx("readonly", s => s.get(k)).catch(() => null), set: (k, v) => tx("readwrite", s => s.put(v, k)).catch(() => null), clear: () => tx("readwrite", s => s.clear()).catch(() => null)}; })();
+const pref = {get: (k, d) => { try { const v = localStorage.getItem("collide." + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set: (k, v) => { try { localStorage.setItem("collide." + k, JSON.stringify(v)); } catch (e) {} }};
+// ------------------------------------------------------------ python worker
+const W = new Worker("worker.js"); let seq = 0; const waiting = new Map();
+W.onmessage = e => { const p = waiting.get(e.data.id); if (!p) return; waiting.delete(e.data.id); e.data.error ? p.no(new Error(e.data.error)) : p.ok(e.data.result); };
+const call = (cmd, args, transfer) => new Promise((ok, no) => { const id = ++seq; waiting.set(id, {ok, no}); W.postMessage({id, cmd, args}, transfer || []); });
+// ------------------------------------------------------------ state
+let T = [], PL = [], RH = {}, files = new Map(), src = -1, view = [], sel = -1, tab = "next", intent = pref.get("intent", "flow"), level = pref.get("level", "copilot");
+let demo = false, crate = [], ca = -1, cb = -1, cview = pref.get("cview", "map"), NX = {n: -1, opts: []}, cam = {x: 0, y: 0, z: 1}, mdrag = null;
+const status = t => { $("#status").textContent = t; };
+async function start(xml, saved) {
+  status("Starting the engine (first time: about 15 MB, then cached)…");
+  const r = await call("load", {xml, saved});
+  T = r.tracks; PL = r.playlists; RH = {}; for (const [n, v] of Object.entries(r.listened)) RH[n] = v;
+  if (!T.length) { status("That file has no tracks. In Rekordbox use File → Export Collection in xml format."); return; }
+  $("#welcome").style.display = "none"; $("#app").style.display = "grid";
+  drawAssist(); drawSources(); filter(); setCview(cview); drawCrate(); counts();
+  const first = view.find(n => T[n].bpm); if (first != null) pick(first);
+}
+$("#openxml").onclick = $("#m-xml").onclick = () => $("#fxml").click();
+$("#fxml").onchange = async e => { const f = e.target.files[0]; if (!f) return; const xml = await f.text();
+  try { await DB.set("xml", xml); const saved = await DB.get("rh") || {}; await start(xml, saved); } catch (err) { status("Could not read that file: " + err.message); } };
+$("#demo").onclick = async () => { try { status("Loading demo…"); const [x, rh] = await Promise.all([fetch("demo.xml").then(r => r.text()), fetch("demo-rh.json").then(r => r.json())]); await start(x, rh); demo = true; $("#listen").style.display = "none"; $("#lcount").textContent = "Demo: made-up tracks and readings"; } catch (err) { status(err.message); } };
+// ------------------------------------------------------------ listening
+$("#listen").onclick = $("#m-folder").onclick = () => $("#fdir").click();
+$("#fdir").onchange = e => { const fs = [...e.target.files].filter(f => /\.(mp3|m4a|aac|wav|flac|ogg|opus|aif|aiff)$/i.test(f.name));
+  files = new Map(fs.map(f => [f.name.toLowerCase(), f])); counts(); listenAll(); };
+const fileOf = n => files.get((T[n].file || "").toLowerCase());
+let listening = false;
+async function decode(file) {
+  const ab = await file.arrayBuffer(), ctx = new OfflineAudioContext(1, SR, SR), buf = await ctx.decodeAudioData(ab);
+  const x = new Float32Array(buf.length);
+  for (let c = 0; c < buf.numberOfChannels; c++) { const d = buf.getChannelData(c); for (let i = 0; i < x.length; i++) x[i] += d[i] / buf.numberOfChannels; }
+  return x;
+}
+async function listenAll() {
+  if (listening) return; listening = true;
+  const todo = T.map(t => t.n).filter(n => !RH[n] && fileOf(n) && T[n].bpm);
+  let saved = await DB.get("rh") || {}, done = 0, failed = 0;
+  for (const n of todo) {
+    $("#lcount").textContent = `listening ${done + 1}/${todo.length}…`;
+    try { const pcm = await decode(fileOf(n)); const r = await call("listen", {n, pcm, sr: SR}, [pcm.buffer]);
+      if (r.full) { RH[n] = r.full; saved[T[n].id] = r.full; if (++done % 5 === 0) await DB.set("rh", saved); } else failed++;
+    } catch (err) { failed++; }
+  }
+  await DB.set("rh", saved); listening = false; counts(failed); if (sel >= 0) nextFor(sel); drawMap(); filter();
+}
+function counts(failed) { const have = T.filter(t => fileOf(t.n)).length, heard = Object.keys(RH).length;
+  $("#lcount").textContent = `${heard}/${T.length} listened` + (files.size ? ` · ${have} files found` : "") + (failed ? ` · ${failed} could not be read` : "");
+  $("#listen").style.display = files.size ? "none" : ""; }
+// ------------------------------------------------------------ sources, list
+function drawSources() {
+  const items = [[-1, "All tracks", T.length], ...PL.map((p, i) => [i, p.name, p.ns.length])];
+  $("#src").innerHTML = `<div class="grp">Library</div>` + items.map(([i, name, c], j) => (j === 1 ? `<div class="grp">Playlists</div>` : "") + `<div data-src="${i}" class="${i === src ? "on" : ""}" title="${esc(name)}"><span>${esc(name)}</span><span class="dim">${c}</span></div>`).join("");
+}
+$("#src").onclick = e => { const d = e.target.closest("[data-src]"); if (!d) return; src = +d.dataset.src; drawSources(); filter(); };
+function matches(t, q) { if (!q) return true; const m = q.match(/^bpm\s*(\d+)\s*-\s*(\d+)$/); if (m) return t.bpm >= +m[1] && t.bpm <= +m[2];
+  if (/^\d{1,2}[ab]$/.test(q)) return (t.key || "").toLowerCase() === q; return (t.title + " " + t.artist + " " + t.genre).toLowerCase().includes(q); }
+function filter() {
+  const q = $("#q").value.trim().toLowerCase(), base = src < 0 ? T.map(t => t.n) : PL[src].ns;
+  view = base.filter(n => matches(T[n], q));
+  $("#title").textContent = src < 0 ? "All tracks" : PL[src].name; $("#count").textContent = `${view.length} tracks`;
+  const feel = n => RH[n] ? RH[n].feel : "";
+  $("#rows").innerHTML = view.slice(0, 3000).map(n => { const t = T[n]; return `<tr data-n="${n}" class="${n === sel ? "on" : ""}"><td>${esc(t.title)}</td><td>${esc(t.artist)}</td><td class="num">${t.bpm ? t.bpm.toFixed(1) : ""}</td><td>${esc(t.key)}</td><td class="dim">${esc(feel(n))}</td></tr>`; }).join("");
+  drawMap();
+}
+let qt; $("#q").oninput = () => { clearTimeout(qt); qt = setTimeout(filter, 80); };
+$("#rows").onclick = e => { const r = e.target.closest("[data-n]"); if (r) pick(+r.dataset.n); };
+$("#rows").ondblclick = e => { const r = e.target.closest("[data-n]"); if (r) addCrate(+r.dataset.n); };
+function pick(n) { sel = n; document.querySelectorAll("#rows tr.on").forEach(r => r.classList.remove("on")); const r = $(`#rows tr[data-n="${n}"]`); if (r) r.classList.add("on");
+  const t = T[n]; $("#now").innerHTML = `<b>${esc(t.title)}</b> <span class="dim">– ${esc(t.artist)} · ${t.bpm ? t.bpm.toFixed(1) : "?"} · ${esc(t.key || "?")}${fileOf(n) ? "" : " · no file linked"}</span>`;
+  if (ca < 0 || ca === n) ca = n; nextFor(n); drawMap(); }
+// ------------------------------------------------------------ assist + next
+const LV = {off: "Off", spotter: "Spotter", copilot: "Co-pilot", explorer: "Explorer"};
+function drawAssist() { $("#assist").innerHTML = Object.entries(LV).map(([k, l]) => `<button data-al="${k}" class="${level === k ? "on" : ""}">${l}</button>`).join(""); }
+$("#assist").onclick = e => { const b = e.target.closest("[data-al]"); if (!b) return; level = b.dataset.al; pref.set("level", level); drawAssist(); if (sel >= 0) nextFor(sel); };
+const INT = [["flow", "Flow", "Keep the groove and atmosphere"], ["lift", "Lift", "More energy, still connected"], ["twist", "Twist", "Change rhythm or scene, keeping one real link"], ["reset", "Reset", "Make room before building again"]];
+const lvTag = l => l ? `<span class="tag ${l === "ambitious" ? "ambitious" : l === "takes skill" ? "skill" : "easy"}">${esc(l)}</span>` : "";
+const shortSec = s => (s || "").replace(/\s*\(\d+:\d\d\)/g, "").replace(/^A's /, "").replace(" into B's ", " → ");
+let ntok = 0;
+async function nextFor(n) {
+  const tok = ++ntok, t = T[n];
+  const head = `<div class="msg">After <b>${esc(t.title)}</b> <span class="dim">· ${t.bpm ? t.bpm.toFixed(1) : "?"} · ${esc(t.key || "?")}${RH[n] ? " · " + esc(RH[n].feel) : " · not listened to yet"}</span></div>
+    <div class="msg"><span class="seg">${INT.map(([k, l, h]) => `<button data-int="${k}" class="${intent === k ? "on" : ""}" title="${h}">${l}</button>`).join("")}</span> <button id="surp" title="Never-played tracks you could mix into from here">✦ Surprise me</button></div>`;
+  $("#next").innerHTML = head + `<div class="msg dim">Thinking…</div>`;
+  let r; try { r = await call("next", {n, intent, level}); } catch (err) { if (tok === ntok) $("#next").innerHTML = head + `<div class="msg warn">${esc(err.message)}</div>`; return; }
+  if (tok !== ntok) return;
+  NX = {n, opts: r.options}; drawMap();
+  const note = !r.listened ? `<div class="msg dim">Tempo and key only until COLLIDE has listened (button at the top). Lift, Twist and Reset need listening.</div>` : !r.analysed ? `<div class="msg dim">This track has not been listened to yet, so this list is rough.</div>` : "";
+  $("#next").innerHTML = head + note + (r.options.length ? r.options.map(o => { const b = T[o.n];
+    return `<div class="item" data-n="${o.n}" title="Click: compare. Double-click: add to crate."><div class="t">${esc(b.title)} <span class="dim">– ${esc(b.artist)}</span></div><div class="k">${b.bpm ? b.bpm.toFixed(1) : ""} ${esc(b.key)}</div>
+      <div class="m">${esc((o.why && o.why.length ? o.why : o.tags || []).join(" · ") || "tempo and key fit")}</div>
+      <div class="m">${esc(shortSec(o.section))}${lvTag(o.level)}</div>${(o.shown_warnings || []).length ? `<div class="m warn">⚠ ${esc(o.shown_warnings.join(" · "))}</div>` : ""}</div>`; }).join("")
+    : `<div class="msg">No ${esc(intent)} ideas from here yet. Try Explorer, another intention, or ✦ Surprise me.</div>`);
+}
+$("#next").onclick = async e => {
+  const b = e.target.closest("[data-int]"); if (b) { intent = b.dataset.int; pref.set("intent", intent); return nextFor(sel); }
+  if (e.target.closest("#surp")) { const ns = await call("surprise", {n: sel}); $("#next").insertAdjacentHTML("beforeend", `<div class="msg"><b>✦ Surprise</b> <span class="dim">never played, still mixable from here</span></div>` + (ns.length ? ns.map(n => `<div class="item" data-n="${n}"><div class="t">${esc(T[n].title)} <span class="dim">– ${esc(T[n].artist)}</span></div><div class="k">${T[n].bpm ? T[n].bpm.toFixed(1) : ""} ${esc(T[n].key)}</div></div>`).join("") : `<div class="msg dim">Nothing unplayed fits from here.</div>`)); return; }
+  const it = e.target.closest(".item[data-n]"); if (it) { ca = sel; cb = +it.dataset.n; showTab("cmp"); drawCompare(); }
+};
+$("#next").ondblclick = e => { const it = e.target.closest(".item[data-n]"); if (it) addCrate(+it.dataset.n); };
+// ------------------------------------------------------------ compare
+async function drawCompare() {
+  if (ca < 0 || cb < 0) { $("#cmp").innerHTML = `<div class="msg dim">Click an idea in Next to compare it with the current track.</div>`; return; }
+  const a = T[ca], b = T[cb], x = await call("transition", {a: ca, b: cb}), t = x.a_to_b;
+  $("#cmp").innerHTML = `<div class="msg"><b>A</b> ${esc(a.title)} <span class="dim">${a.bpm ? a.bpm.toFixed(1) : ""} ${esc(a.key)}</span><br><b>B</b> ${esc(b.title)} <span class="dim">${b.bpm ? b.bpm.toFixed(1) : ""} ${esc(b.key)}</span></div>
+    <div class="msg"><button id="swap">Swap A/B</button> <button id="addb">+ B to crate</button>${fileOf(cb) ? ` <button id="playb">▶ B</button>` : ""}</div>
+    <div class="msg"><b>A → B</b> <span class="dim">${esc(t.tempo || "")} · ${esc(t.key || "")}</span></div>` +
+    (t.options.length ? t.options.map(o => `<div class="item"><div class="t">${esc(shortSec(o.say))}${lvTag(o.level)}</div><div class="m">${esc(o.how.join(" · "))}${o.bars ? ` · ${o.bars} bars` : ""}</div>${o.warnings.length ? `<div class="m warn">⚠ ${esc(o.warnings.join(" · "))}</div>` : ""}</div>`).join("")
+      : `<div class="msg dim">${esc(t.note || "Section ideas appear once COLLIDE has listened to both tracks.")}</div>`) + `<div class="msg dim">B → A is a different transition: press Swap.</div>`;
+  $("#swap").onclick = () => { [ca, cb] = [cb, ca]; drawCompare(); };
+  $("#addb").onclick = () => addCrate(cb);
+  if ($("#playb")) $("#playb").onclick = () => play(cb);
+}
+// ------------------------------------------------------------ crate
+function addCrate(n) { if (!crate.includes(n)) crate.push(n); drawCrate(); }
+function drawCrate() { $("#cn").textContent = crate.length || "";
+  $("#crate").innerHTML = (crate.length ? crate.map((n, i) => `<div class="item"><div class="t">${i + 1}. ${esc(T[n].title)} <span class="dim">– ${esc(T[n].artist)}</span></div><div class="k"><button data-rm="${i}" aria-label="Remove">✕</button></div></div>`).join("")
+    : `<div class="msg dim">Double-click a track or idea to add it.</div>`) +
+    `<div class="msg"><button class="go" id="export" ${crate.length ? "" : "disabled"}>Save as Rekordbox playlist (.m3u8)</button></div><div class="msg dim">In Rekordbox: File → Import → Import Playlist, then pick the saved file.</div>`;
+  $("#export").onclick = () => { const lines = ["#EXTM3U", ...crate.flatMap(n => [`#EXTINF:${Math.round(T[n].seconds)},${T[n].artist} - ${T[n].title}`, T[n].path])];
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([lines.join("\r\n")], {type: "audio/x-mpegurl"})); a.download = "COLLIDE crate.m3u8"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }; }
+$("#crate").onclick = e => { const b = e.target.closest("[data-rm]"); if (b) { crate.splice(+b.dataset.rm, 1); drawCrate(); } };
+function showTab(k) { tab = k; document.querySelectorAll(".tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === k));
+  $("#next").style.display = k === "next" ? "" : "none"; $("#cmp").style.display = k === "cmp" ? "" : "none"; $("#crate").style.display = k === "crate" ? "" : "none"; if (k === "cmp") drawCompare(); }
+document.querySelector(".tabs").onclick = e => { const b = e.target.closest("[data-tab]"); if (b) showTab(b.dataset.tab); };
+// ------------------------------------------------------------ player
+const au = new Audio(); let playingN = -1, url = null;
+function play(n) { const f = fileOf(n); if (!f) return; if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(f); au.src = url; au.play().catch(() => {}); playingN = n; $("#pp").textContent = "❚❚"; }
+$("#pp").onclick = () => { if (!au.src || playingN !== sel) return play(sel); if (au.paused) { au.play(); $("#pp").textContent = "❚❚"; } else { au.pause(); $("#pp").textContent = "▶"; } };
+au.onended = () => { $("#pp").textContent = "▶"; };
+document.addEventListener("keydown", e => { if (e.target.tagName === "INPUT") return; if (e.code === "Space" && sel >= 0) { e.preventDefault(); $("#pp").click(); } });
+// ------------------------------------------------------------ map
+const angle = k => { const n = parseInt(k); return isNaN(n) ? null : (n - 1) / 12 * Math.PI * 2 - Math.PI / 2; };
+function mpos(t) { const a = angle(t.key); if (a == null || !t.bpm) return null; let b = t.bpm; while (b > 185) b /= 2; while (b < 60) b *= 2;
+  const r = 0.14 + 0.86 * (b - 60) / 125, j = t.key.endsWith("A") ? -0.09 : 0.09; return [Math.cos(a + j) * r, Math.sin(a + j) * r]; }
+function geom() { const c = $("#map"), w = c.clientWidth, h = c.clientHeight, R = Math.min(w, h) * 0.44 * cam.z; return {c, w, h, R, ox: w / 2 + cam.x, oy: h / 2 + cam.y}; }
+const LVC = {"easy": "#5fd08a", "takes skill": "#f0c04a", "ambitious": "#ff6b6b"};
+function drawMap() {
+  const c = $("#map"); if (cview !== "map" || !T.length || !c.clientWidth) return;
+  const {w, h, R, ox, oy} = geom(), dpr = devicePixelRatio || 1; c.width = w * dpr; c.height = h * dpr; const g = c.getContext("2d"); g.scale(dpr, dpr);
+  g.font = "11px system-ui"; g.textAlign = "center"; g.strokeStyle = "#20252d"; g.fillStyle = "#5d6475";
+  for (const bpm of [80, 100, 120, 140, 160, 180]) { const r = (0.14 + 0.86 * (bpm - 60) / 125) * R; g.beginPath(); g.arc(ox, oy, r, 0, 7); g.stroke(); g.fillText(bpm, ox, oy - r - 3); }
+  for (let k = 1; k <= 12; k++) { const a = angle(k); g.fillStyle = `hsl(${(k - 1) * 30} 55% 62%)`; g.fillText(k, ox + Math.cos(a) * R * 1.07, oy + Math.sin(a) * R * 1.07 + 4); }
+  const inView = new Set(view), lit = new Map(NX.n === sel ? NX.opts.map(o => [o.n, o]) : []), sp = sel >= 0 ? mpos(T[sel]) : null;
+  if (sp) for (const [n, o] of lit) { const b = mpos(T[n]); if (!b) continue; g.strokeStyle = LVC[o.level] || "#5fd08a"; g.globalAlpha = .7; g.lineWidth = 1.5; g.beginPath(); g.moveTo(ox + sp[0] * R, oy + sp[1] * R); g.lineTo(ox + b[0] * R, oy + b[1] * R); g.stroke(); }
+  for (const t of T) { const p = mpos(t); if (!p) continue; const x = ox + p[0] * R, y = oy + p[1] * R, k = parseInt(t.key), me = t.n === sel, r = RH[t.n] ? 3 + RH[t.n].energy * 3 : 3;
+    g.globalAlpha = me || lit.has(t.n) ? 1 : sel >= 0 ? (inView.has(t.n) ? .35 : .1) : (inView.has(t.n) ? .9 : .15);
+    g.fillStyle = `hsl(${(k - 1) * 30} 60% ${t.key.endsWith("A") ? 55 : 68}%)`; g.beginPath(); g.arc(x, y, me ? r + 3 : r, 0, 7); g.fill();
+    if (me) { g.strokeStyle = "#fff"; g.lineWidth = 2; g.stroke(); }
+    if ((me || lit.has(t.n)) && R > 150) { g.fillStyle = "#e6e8eb"; g.textAlign = "left"; g.fillText(t.title.slice(0, 26), x + r + 5, y + 4); g.textAlign = "center"; } }
+  g.globalAlpha = 1;
+  $("#mnote").innerHTML = `<span class="dim">Around the circle is key, out from the centre is tempo: close dots usually mix. Scroll to zoom, drag to move.</span>`;
+}
+function near(e) { const {c, R, ox, oy} = geom(), b = c.getBoundingClientRect(), mx = e.clientX - b.left, my = e.clientY - b.top; let best = null, bd = 169;
+  for (const t of T) { const p = mpos(t); if (!p) continue; const d = (ox + p[0] * R - mx) ** 2 + (oy + p[1] * R - my) ** 2; if (d < bd) { bd = d; best = t.n; } } return best; }
+function setCview(v) { cview = v; pref.set("cview", v); $("#mapwrap").style.display = v === "map" ? "flex" : "none"; $("#listwrap").style.display = v === "map" ? "none" : "";
+  document.querySelectorAll("#cview button").forEach(b => b.classList.toggle("on", b.dataset.cv === v)); drawMap(); }
+$("#cview").onclick = e => { const b = e.target.closest("[data-cv]"); if (b) setCview(b.dataset.cv); };
+{ const c = $("#map"), tip = $("#mtip");
+  c.onwheel = e => { e.preventDefault(); cam.z = Math.min(10, Math.max(.6, cam.z * (e.deltaY < 0 ? 1.15 : .87))); drawMap(); };
+  c.onpointerdown = e => { mdrag = {x: e.clientX, y: e.clientY, cx: cam.x, cy: cam.y, moved: false}; c.setPointerCapture(e.pointerId); };
+  c.onpointermove = e => { if (mdrag) { const dx = e.clientX - mdrag.x, dy = e.clientY - mdrag.y; if (Math.abs(dx) + Math.abs(dy) > 4) mdrag.moved = true; cam.x = mdrag.cx + dx; cam.y = mdrag.cy + dy; tip.style.display = "none"; drawMap(); return; }
+    const n = near(e); if (n == null) { tip.style.display = "none"; c.style.cursor = "grab"; return; } const t = T[n], b = c.parentNode.getBoundingClientRect(); c.style.cursor = "pointer";
+    tip.innerHTML = `<b>${esc(t.title)}</b><br><span class="dim">${esc(t.artist)}</span><br>${t.bpm ? t.bpm.toFixed(1) : "?"} · ${esc(t.key || "?")}`; tip.style.display = "block";
+    tip.style.left = Math.min(e.clientX - b.left + 14, b.width - 220) + "px"; tip.style.top = e.clientY - b.top + 12 + "px"; };
+  c.onpointerup = e => { const was = mdrag; mdrag = null; if (was && !was.moved) { const n = near(e); if (n != null) pick(n); } };
+  c.onpointerleave = () => { tip.style.display = "none"; };
+  c.ondblclick = e => { const n = near(e); if (n != null) addCrate(n); };
+  new ResizeObserver(() => drawMap()).observe(c); }
+// ------------------------------------------------------------ menu
+document.addEventListener("click", e => { const m = $("#menu"); if (!e.target.closest("#menu") || e.target.closest(".dd button")) m.removeAttribute("open"); });
+$("#m-forget").onclick = async () => { await DB.clear(); try { Object.keys(localStorage).filter(k => k.startsWith("collide.")).forEach(k => localStorage.removeItem(k)); } catch (e) {} location.reload(); };
+$("#m-about").onclick = () => { $("#app").style.display = "none"; $("#welcome").style.display = "grid"; status(""); };
+// ------------------------------------------------------------ resume from last visit
+(async () => { const xml = await DB.get("xml"); if (xml) { try { await start(xml, await DB.get("rh") || {}); } catch (e) { status(e.message); } } })();
+}
+</script>
+</body>
+</html>
