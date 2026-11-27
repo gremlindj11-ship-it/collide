@@ -64,6 +64,10 @@ body.side .wide{display:none}body.side #q{width:100%}body.side header .opt{displ
 #menu .dd button{text-align:left;border:0;background:none;padding:7px 10px}#menu .dd button:hover{background:#1f242b}
 #next .item .how{color:var(--dim)}#next .item .lv{font-size:10px;padding:0 5px;border:1px solid #2a3038;border-radius:3px;margin-left:4px}
 #next .item .lv.ambitious{color:var(--bad);border-color:#6b1e1e}#next .item .lv.skill{color:var(--warn,#fab005);border-color:#6b5a1e}
+#center{display:flex;flex-direction:column}#mapwrap{display:flex;flex-direction:column}#map{flex:1;width:100%;min-height:0;cursor:grab;touch-action:none}
+.mbar{padding:6px 10px;font-size:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#mtip{position:absolute;pointer-events:none;background:#15181d;border:1px solid #2a3038;border-radius:5px;padding:5px 8px;font-size:12px;display:none;z-index:5;max-width:240px}
+#mkey{font-size:11px}#mkey i{display:inline-block;width:14px;height:2px;margin:0 4px 3px 8px;vertical-align:middle}
 </style>
 </head>
 <body>
@@ -83,7 +87,8 @@ body.side .wide{display:none}body.side #q{width:100%}body.side header .opt{displ
 <div id="app">
   <section class="panel" id="left"><div class="ph">Sources</div><div class="scroll" id="src"></div></section>
   <div class="handle" data-h="lw"></div>
-  <section class="panel" id="center"><div class="ph"><span id="title">All tracks</span><span class="r" id="count"></span></div>
+  <section class="panel" id="center"><div class="ph"><span class="seg" id="cview"><button data-cv="map">Map</button><button data-cv="list">List</button></span> <span id="title">All tracks</span><span class="r" id="count"></span></div>
+    <div id="mapwrap" style="display:none;flex:1;min-height:0;position:relative"><div class="mbar"><span class="seg" id="mview"><button data-mv="mix">What mixes</button><button data-mv="sound">What sounds alike</button></span> <span class="dim" id="mnote"></span></div><canvas id="map"></canvas><div id="mtip"></div></div>
     <div class="scroll" id="tablewrap"><table><thead><tr id="head"></tr></thead><tbody id="rows"></tbody></table></div></section>
   <div class="handle" data-h="rw"></div>
   <section class="panel" id="right">
@@ -171,7 +176,7 @@ function filter() {
   const q = $("#q").value.trim().toLowerCase(), s = S.sources[src] || S.sources[0];
   view = s.ns.filter(n => matches(T[n], q));
   if (sortBy) { const c = COLS.find(c => c.k === sortBy.k); view.sort((a, b) => { const x = c.v(T[a]), y = c.v(T[b]); return (x > y ? 1 : x < y ? -1 : 0) * (sortBy.d ? -1 : 1); }); }
-  $("#title").textContent = s.name;
+  $("#title").textContent = s.name; setTimeout(drawMap, 0);
   $("#count").innerHTML = `${view.length}${view.length !== s.ns.length ? " of " + s.ns.length : ""} tracks` + (s.note ? ` · <span title="${esc(s.note)}">${esc(s.note.split(" (")[0])}</span>` : "") +
     (s.kind === "new" && view.length ? ` <button id="importall" title="Write a playlist of these files; importing it in Rekordbox adds them to your collection">Import these ${view.length} into Rekordbox</button>` : "");
   if ($("#importall")) $("#importall").onclick = async () => { const r = await post("/api/crate/send", {name: "New music " + new Date().toISOString().slice(0, 10), ns: view});
@@ -206,6 +211,7 @@ function select(i, scroll) {
   const row = $(`#rows tr[data-i="${i}"]`);
   if (row) { row.classList.add("on"); if (scroll) row.scrollIntoView({block: "nearest"}); }
   if (tab === "next") nextFor(sel);
+  drawMap();
 }
 const selIndex = () => view.indexOf(sel);
 
@@ -230,6 +236,7 @@ function nextFor(n) {
     if (IX) r.mode = nsort;
     if (sel !== n) return;
     const opts = r.options || [], A = S.analysis || {};
+    NX = {n, opts}; if (cview === "map") drawMap();
     $("#next").innerHTML = `<div class="msg">After <b>${esc(t.title)}</b> · ${t.bpm} · ${esc(t.key || "?")}${t.feel ? " · " + esc(t.feel) : ""}${r.analysed ? "" : " · <span title='Rhythm and sections appear once COLLIDE has listened to this track'>not listened to yet</span>"}</div>
       <div class="msg"><span class="seg" title="Where do you want to take the room?">${[["flow", "Flow", "Keep the groove and atmosphere"], ["lift", "Lift", "More energy, still connected"], ["twist", "Twist", "Change rhythm or scene, keeping one real link"], ["reset", "Reset", "Make room before building again"]].map(([k, l, h]) => `<button data-ns="${k}" class="${r.mode === k ? "on" : ""}" title="${h} (keys 1-4 with Alt)">${l}</button>`).join("")}</span>
       <button id="surp" title="Neglected music in your collection, reachable from here">✦ Surprise me</button>
@@ -408,6 +415,70 @@ $("#send").onclick = async () => { if (!crate.length) return flash("The crate is
   flash(`Written: ${r.file}  (${r.tracks} tracks${r.skipped ? ", " + r.skipped + " without a file left out" : ""}${r.new_to_rekordbox ? ", " + r.new_to_rekordbox + " new to Rekordbox" : ""}). In Rekordbox: File > Import > Import Playlist.`, "ok"); };
 $("#cname").value = store.get("cname", "");
 $("#sidebtn").onclick = () => window.open("/?side=1", "collide-side", "width=440,height=900,resizable=yes");
+
+// ---------------------------------------------------------------- map
+let cview = store.get("cview", "map"), mview = store.get("mview", "mix"), NX = {n: -1, opts: []}, SND = null, cam = {x: 0, y: 0, z: 1}, mdrag = null;
+const camAngle = k => { const n = parseInt(k); return isNaN(n) ? null : (n - 1) / 12 * Math.PI * 2 - Math.PI / 2; };
+function mpos(t) {
+  if (mview === "sound") { const p = SND && SND.get(t.n); return p ? [p.x * 0.92, p.y * 0.92] : null; }
+  const a = camAngle(t.key); if (a == null || !t.bpm) return null;
+  let b = t.bpm; while (b > 185) b /= 2; while (b < 60) b *= 2;
+  const r = 0.14 + 0.86 * (b - 60) / 125, j = t.key.endsWith("A") ? -0.09 : 0.09;
+  return [Math.cos(a + j) * r, Math.sin(a + j) * r];
+}
+function mgeom() { const c = $("#map"), w = c.clientWidth, h = c.clientHeight, R = Math.min(w, h) * 0.44 * cam.z; return {c, w, h, R, ox: w / 2 + cam.x, oy: h / 2 + cam.y}; }
+const LVC = {"easy": "#5fd08a", "takes skill": "#f0c04a", "ambitious": "#ff6b6b"};
+function drawMap() {
+  const c = $("#map"); if (!c || cview !== "map" || !T.length) return;
+  const {w, h, R, ox, oy} = mgeom(), dpr = devicePixelRatio || 1;
+  c.width = w * dpr; c.height = h * dpr; const g = c.getContext("2d"); g.scale(dpr, dpr);
+  g.font = "11px system-ui"; g.textAlign = "center";
+  if (mview === "mix") {
+    g.strokeStyle = "#20252d"; g.fillStyle = "#5d6475";
+    for (const bpm of [80, 100, 120, 140, 160, 180]) { const r = (0.14 + 0.86 * (bpm - 60) / 125) * R; g.beginPath(); g.arc(ox, oy, r, 0, 7); g.stroke(); g.fillText(bpm, ox, oy - r - 3); }
+    for (let k = 1; k <= 12; k++) { const a = camAngle(k); g.fillStyle = `hsl(${(k - 1) * 30} 55% 62%)`; g.fillText(k, ox + Math.cos(a) * R * 1.07, oy + Math.sin(a) * R * 1.07 + 4); }
+  }
+  const inView = new Set(view), lit = new Map(NX.n === sel ? NX.opts.map(o => [o.n, o]) : []);
+  const sp = sel >= 0 && T[sel] ? mpos(T[sel]) : null;
+  if (sp) for (const [n, o] of lit) { const b = mpos(T[n]); if (!b) continue;
+    g.strokeStyle = LVC[o.level] || "#5fd08a"; g.globalAlpha = .7; g.lineWidth = 1.5; g.beginPath(); g.moveTo(ox + sp[0] * R, oy + sp[1] * R); g.lineTo(ox + b[0] * R, oy + b[1] * R); g.stroke(); }
+  let shown = 0;
+  for (const t of T) { const p = mpos(t); if (!p) continue; shown++;
+    const x = ox + p[0] * R, y = oy + p[1] * R, k = parseInt(t.key), r = 2.5 + (t.energy || 5) * 0.28, me = t.n === sel;
+    g.globalAlpha = me || lit.has(t.n) ? 1 : sel >= 0 ? (inView.has(t.n) ? 0.35 : 0.12) : (inView.has(t.n) ? 0.9 : 0.15);
+    g.fillStyle = isNaN(k) ? "#6b7280" : `hsl(${(k - 1) * 30} 60% ${t.key.endsWith("A") ? 55 : 68}%)`;
+    g.beginPath(); g.arc(x, y, me ? r + 3 : r, 0, 7); g.fill();
+    if (me) { g.strokeStyle = "#fff"; g.lineWidth = 2; g.stroke(); }
+    if ((me || lit.has(t.n)) && cam.z * R > 150) { g.globalAlpha = me ? 1 : 0.85; g.fillStyle = "#e6e8eb"; g.textAlign = "left"; g.fillText(t.title.slice(0, 26), x + r + 5, y + 4); g.textAlign = "center"; }
+  }
+  g.globalAlpha = 1;
+  const note = mview === "mix" ? "Around the circle is key, out from the centre is tempo: close dots usually mix." :
+    shown ? "Close dots sound alike (style model)." : `Needs the style model and at least ${(SND && SND.need) || 5} listened tracks.`;
+  $("#mnote").innerHTML = esc(note) + ` <span id="mkey">${sel >= 0 ? `<i style="background:#5fd08a"></i>easy<i style="background:#f0c04a"></i>takes skill<i style="background:#ff6b6b"></i>ambitious` : "Click a dot."} · scroll to zoom, drag to move</span>`;
+}
+function mnear(ev) { const {c, R, ox, oy} = mgeom(), b = c.getBoundingClientRect(), mx = ev.clientX - b.left, my = ev.clientY - b.top; let best = null, bd = 13 * 13;
+  for (const t of T) { const p = mpos(t); if (!p) continue; const d = (ox + p[0] * R - mx) ** 2 + (oy + p[1] * R - my) ** 2; if (d < bd) { bd = d; best = t.n; } } return best; }
+function pickN(n) { const i = view.indexOf(n); if (i >= 0) select(i, true); else { sel = n; if (tab === "next") nextFor(n); } drawMap(); }
+async function setCview(v) { cview = v; store.set("cview", v);
+  $("#mapwrap").style.display = v === "map" ? "flex" : "none"; $("#tablewrap").style.display = v === "map" ? "none" : "";
+  document.querySelectorAll("#cview button").forEach(b => b.classList.toggle("on", b.dataset.cv === v));
+  document.querySelectorAll("#mview button").forEach(b => b.classList.toggle("on", b.dataset.mv === mview));
+  if (v === "map") { if (mview === "sound" && !SND) await loadSnd(); drawMap(); } }
+async function loadSnd() { const r = await get("/api/x/map"); SND = new Map(r.sound.map(p => [p.n, p])); SND.need = r.need; }
+$("#cview").onclick = e => { const b = e.target.closest("[data-cv]"); if (b) setCview(b.dataset.cv); };
+$("#mview").onclick = async e => { const b = e.target.closest("[data-mv]"); if (!b) return; mview = b.dataset.mv; store.set("mview", mview); cam = {x: 0, y: 0, z: 1}; SND = null; await setCview("map"); };
+{ const c = $("#map"), tip = $("#mtip");
+  c.onwheel = e => { e.preventDefault(); cam.z = Math.min(10, Math.max(0.6, cam.z * (e.deltaY < 0 ? 1.15 : 0.87))); drawMap(); };
+  c.onpointerdown = e => { mdrag = {x: e.clientX, y: e.clientY, cx: cam.x, cy: cam.y, moved: false}; c.setPointerCapture(e.pointerId); };
+  c.onpointermove = e => { if (mdrag) { const dx = e.clientX - mdrag.x, dy = e.clientY - mdrag.y; if (Math.abs(dx) + Math.abs(dy) > 4) mdrag.moved = true; cam.x = mdrag.cx + dx; cam.y = mdrag.cy + dy; tip.style.display = "none"; drawMap(); return; }
+    const n = mnear(e); if (n == null) { tip.style.display = "none"; c.style.cursor = "grab"; return; }
+    const t = T[n], b = c.parentNode.getBoundingClientRect(); c.style.cursor = "pointer";
+    tip.innerHTML = `<b>${esc(t.title)}</b><br><span class="dim">${esc(t.artist)}</span><br>${t.bpm ?? "?"} · ${esc(t.key || "?")}`;
+    tip.style.display = "block"; tip.style.left = Math.min(e.clientX - b.left + 14, b.width - 250) + "px"; tip.style.top = e.clientY - b.top + 12 + "px"; };
+  c.onpointerup = e => { const was = mdrag; mdrag = null; if (was && !was.moved) { const n = mnear(e); if (n != null) pickN(n); } };
+  c.onpointerleave = () => { tip.style.display = "none"; };
+  c.ondblclick = e => { const n = mnear(e); if (n != null) addToCrate([n]); };
+  new ResizeObserver(() => drawMap()).observe(c); }
 async function drawAssist(x) { x = x || await get("/api/x/assist"); const L = {off: "Off", spotter: "Spotter", copilot: "Co-pilot", explorer: "Explorer"};
   $("#assist").innerHTML = x.levels.map(l => `<button data-al="${l}" class="${x.level === l ? "on" : ""}">${L[l]}</button>`).join("");
   const lab = {guardrails: "Warnings", reach: "Reach", explanation: "Explanations", initiative: "Speaks first"};
@@ -496,6 +567,7 @@ async function load() {
   crate = crate.filter(n => n < T.length);
   drawRb(); drawAn(); drawSources(); fit(); drawHead(); filter(); saveCrate();
   if (sel < 0 && view.length) select(0);
+  SND = null; setCview(cview);
 }
 load();
 setInterval(async () => { try { const r = (await get("/api/state")).rb; if (S && r && r.taken !== S.rb.taken) load(); } catch (e) {} }, 30000);

@@ -252,6 +252,23 @@ class App:
             self._xm, self._xpos, self._xm_stamp = (xbridges.build(rows) if rows else None), pos, stamp
         return self._xm, self._xpos
 
+    def x_map(self) -> dict:
+        """2-D positions for the map. 'Sound' uses the style embeddings (PCA), only for tracks that have one."""
+        import numpy as np
+        M, pos = self._xmodel()
+        pts = []
+        if M is not None:
+            rows = [t for t in M["tracks"] if t.get("emb") is not None]
+            if len(rows) >= 5:
+                X = np.asarray([r["emb"] for r in rows], dtype=float)
+                X = X / (np.linalg.norm(X, axis=1, keepdims=True) + 1e-9)
+                X = X - X.mean(0)
+                _, _, vt = np.linalg.svd(X, full_matrices=False)
+                Y = X @ vt[:2].T
+                Y = Y / (np.abs(Y).max(0) + 1e-9)
+                pts = [{"n": r["n"], "x": round(float(y[0]), 4), "y": round(float(y[1]), 4)} for r, y in zip(rows, Y)]
+        return {"sound": pts, "need": 5}
+
     def _style1(self, n: int) -> str:
         st = (self.rh(self.tracks[n]) or {}).get("styles") or []
         return st[0][0] if st else ""
@@ -1264,6 +1281,8 @@ def make_handler(app: App):
                     self.send_json(app.x_transition(int(q["a"]), int(q["b"])))
                 elif url.path == "/api/x/bridge":
                     self.send_json(app.x_bridge(int(q["a"]), int(q["b"])))
+                elif url.path == "/api/x/map":
+                    self.send_json(app.x_map())
                 elif url.path == "/api/x/surprise":
                     self.send_json(app.x_surprise(int(q["n"])))
                 elif url.path == "/api/x/assist":

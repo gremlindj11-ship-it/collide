@@ -187,6 +187,9 @@ class Endpoints(Desk):
         s = self.post("/api/x/assist", {"level": "explorer", "custom": {"guardrails": "all"}})
         self.assertEqual((s["level"], s["effective"]["guardrails"], s["effective"]["reach"]), ("explorer", "all", "far"))
         self.assertEqual(self.get(f"/api/x/next?n={a}&intent=twist")["intention"], "twist")  # intention independent of level
+        m = self.get("/api/x/map")
+        self.assertEqual(m["sound"], [])  # no style model in tests: no fake sound map
+        self.assertIn('id="map"', urllib.request.urlopen(self.base + "/").read().decode())
 
     def test_workspace_page_sources_and_crate(self):
         pass
