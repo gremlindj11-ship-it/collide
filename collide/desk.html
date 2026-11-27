@@ -59,6 +59,11 @@ footer{display:grid;grid-template-columns:36px minmax(180px,320px) 1fr 90px;gap:
 /* sidebar: same app, narrow */
 body.side #app{grid-template-columns:1fr;grid-template-rows:minmax(160px,45%) 1fr}body.side #left,body.side .handle{display:none}
 body.side .wide{display:none}body.side #q{width:100%}body.side header .opt{display:none}body.side footer{grid-template-columns:36px 1fr 60px}body.side #wave{display:none}
+#menu{position:relative}#menu summary{list-style:none;cursor:pointer;padding:3px 9px;border:1px solid #2a3038;border-radius:4px}#menu summary::-webkit-details-marker{display:none}
+#menu .dd{position:absolute;right:0;top:28px;z-index:20;background:#15181d;border:1px solid #2a3038;border-radius:6px;padding:4px;display:flex;flex-direction:column;min-width:170px}
+#menu .dd button{text-align:left;border:0;background:none;padding:7px 10px}#menu .dd button:hover{background:#1f242b}
+#next .item .how{color:var(--dim)}#next .item .lv{font-size:10px;padding:0 5px;border:1px solid #2a3038;border-radius:3px;margin-left:4px}
+#next .item .lv.ambitious{color:var(--bad);border-color:#6b1e1e}#next .item .lv.skill{color:var(--warn,#fab005);border-color:#6b5a1e}
 </style>
 </head>
 <body>
@@ -68,11 +73,12 @@ body.side .wide{display:none}body.side #q{width:100%}body.side header .opt{displ
   <select id="level" class="opt" style="display:none" title="How adventurous the suggestions are" aria-label="Suggestion level"><option value="flow">FLOW</option><option value="blend">BLEND</option><option value="collision">COLLISION</option><option value="chaos">CHAOS</option></select>
   <span id="an" title="Background listening. Click to pause or resume."></span>
   <div id="rb"></div>
-  <button id="sidebtn" class="opt" title="Open a narrow window to sit beside Rekordbox">Sidebar</button>
   <span class="seg" id="assist" title="How much help you get. Separate from WHERE you want to take the music (Flow/Lift/Twist/Reset)."></span><button id="acust" class="opt" title="Customise the assistance (optional)" aria-label="Customise assistance">⚙</button>
-  <button id="testpage" class="opt" title="Structured listening tests with an exportable report">Test</button>
-  <button id="classic" class="opt" title="The previous interface: intake, review, gig pack">More</button>
-  <button id="help" title="Keyboard shortcuts (?)">?</button>
+  <details id="menu"><summary title="Menu" aria-label="Menu">☰</summary><div class="dd">
+    <button id="testpage" title="Structured listening tests with an exportable report">Listening tests</button>
+    <button id="sidebtn" title="Open a narrow window to sit beside Rekordbox">Sidebar window</button>
+    <button id="classic" title="Intake, review, gig pack">Import &amp; tools</button>
+    <button id="help" title="Keyboard shortcuts (?)">Shortcuts</button></div></details>
 </header>
 <div id="app">
   <section class="panel" id="left"><div class="ph">Sources</div><div class="scroll" id="src"></div></section>
@@ -180,7 +186,7 @@ function drawRows() {
 function drawSources() {
   let last = "";
   const names = {lib: "Library", rb: "Rekordbox", rbpl: "Rekordbox playlists", hist: "Play history", spotify: "Spotify playlists"};
-  $("#src").innerHTML = S.sources.map((s, i) => { const g = s.kind === "rb" ? "rb" : s.kind; let h = "";
+  $("#src").innerHTML = S.sources.map((s, i) => { if (s.name === "No file yet" && !s.ns.length) return ""; const g = s.name === "No file yet" ? "miss" : s.kind === "rb" ? "rb" : s.kind; let h = ""; names.miss = "To find";
     if (names[g] && g !== last && !(g === "lib" && last === "")) h = `<div class="grp">${names[g]}</div>`;
     if (last === "" ) h = `<div class="grp">Library</div>`;
     last = g;
@@ -228,14 +234,13 @@ function nextFor(n) {
       <div class="msg"><span class="seg" title="Where do you want to take the room?">${[["flow", "Flow", "Keep the groove and atmosphere"], ["lift", "Lift", "More energy, still connected"], ["twist", "Twist", "Change rhythm or scene, keeping one real link"], ["reset", "Reset", "Make room before building again"]].map(([k, l, h]) => `<button data-ns="${k}" class="${r.mode === k ? "on" : ""}" title="${h} (keys 1-4 with Alt)">${l}</button>`).join("")}</span>
       <button id="surp" title="Neglected music in your collection, reachable from here">✦ Surprise me</button>
       <span class="seg" style="display:none">${[["easy", "Easy"], ["creative", "Creative"], ["you", "Yours"]].map(([k, l]) => `<button data-ns="${k}" class="${r.mode === k ? "on" : ""}" title="${k === "you" ? (A.learning ? "Ranked by what you marked good/bad" : "Needs " + A.need + " good/bad marks first (" + A.marks + " so far)") : ""}">${l}</button>`).join("")}</span></div>
-      ${["flow", "lift", "twist", "reset"].includes(r.mode) && !r.styled ? `<div class="msg dim">${r.analysed ? "Sound similarity needs the style model (see the listened counter at the top)." : "Not listened to yet: intentions use energy, drums and sound, so this list is rough."}</div>` : ""}` +
+      ${["flow", "lift", "twist", "reset"].includes(r.mode) && !r.styled ? `<div class="msg dim">${r.analysed ? "Rough until the style model is on (button at the top)." : "Not listened to yet: intentions use energy, drums and sound, so this list is rough."}</div>` : ""}` +
       (opts.length ? opts.map(o => { const b = T[o.n];
         return `<div class="item" data-n="${o.n}" draggable="true" title="Click: compare. Double-click: add to crate."><div class="t">${esc(b.title)} <span class="dim">– ${esc(b.artist)}</span></div><div class="sc">${b.bpm ?? ""} <span style="color:${keyCol(b.key)}">${esc(b.key || "")}</span></div>
-        ${o.section ? `<div class="m">${esc(o.section)}${o.how && o.how.length ? " · " + esc(o.how[0]) : ""}${o.level ? ` · <span class="tag">${esc(o.level)}</span>` : ""}</div>` : ""}
-        ${(o.shown_warnings || []).length ? `<div class="m" style="color:var(--warn,#fab005)">⚠ ${esc(o.shown_warnings.join(" · "))}</div>` : ""}
-        <div class="m">${o.why && o.why.length ? esc(o.why.join(", ")) : o.intent && o.intent.why.length ? esc(o.intent.why.join(", ")) : esc(o.tech || "")}${o.intent && o.intent.links.length ? " · " + esc(o.intent.links.join(", ")) : o.tags.length ? " · " + esc(o.tags.join(", ")) : ""}${o.styles && o.styles.length ? ` · <span class="dim">${esc(o.styles.join(", "))}</span>` : ""}</div><div class="sc"><span class="tag ${o.kind}">${o.kind}</span>${o.together ? `<span class="tag tg" title="Back to back in your Rekordbox history">played ×${o.together}</span>` : ""}${o.rating > 0 ? '<span class="tag smooth">✔ you</span>' : o.rating < 0 ? '<span class="tag risky">✖ you</span>' : ""}${b.audio ? "" : '<span class="tag">no file</span>'}</div>
-        <div class="sc dim" style="grid-column:1/3" title="Rough guides, not verdicts: ease ${o.ease}, creative ${o.creative}, fit ${o.scores.compatibility}${o.you != null ? ", yours " + o.you : ""}">${o.ease >= 70 ? "easy blend" : o.ease >= 40 ? "workable" : "needs a cut or echo"}${o.intent && o.intent.fits.length ? " · also " + o.intent.fits.filter(f => f !== r.mode).join(", ") : ""}${o.you != null && A.learning ? (o.you >= 65 ? " · like ones you marked good" : o.you <= 35 ? " · like ones you marked bad" : "") : ""}${o.rhythm ? "" : " · tempo and key only"}</div></div>`; }).join("")
-      : `<div class="msg">Nothing at this level. Try a braver level at the top.</div>`);
+        <div class="m">${esc((o.why && o.why.length ? o.why : o.intent && o.intent.why.length ? o.intent.why : [o.tech || ""]).join(" · "))}${o.styles && o.styles.length ? ` <span class="dim">· ${esc(o.styles.slice(0, 2).join(", "))}</span>` : ""}</div><div class="sc">${o.together ? `<span class="tag tg" title="Back to back in your Rekordbox history (observed, not a rating)">played ×${o.together}</span>` : ""}${o.rating > 0 ? '<span class="tag smooth">✔ you</span>' : o.rating < 0 ? '<span class="tag risky">✖ you</span>' : ""}${b.audio ? "" : '<span class="tag">no file</span>'}</div>
+        ${(o.section || o.level) ? `<div class="m how" style="grid-column:1/3" title="Rough guide, not a verdict: ease ${o.ease}">${esc((o.section || "").replace(/\s*\(\d+:\d\d\)/g, "").replace(/^A's /, "").replace(" into B's ", " → "))}${o.level ? `<span class="lv ${o.level === "ambitious" ? "ambitious" : o.level === "takes skill" ? "skill" : ""}">${esc(o.level)}</span>` : ""}</div>` : `<div class="m how" style="grid-column:1/3">${o.ease >= 70 ? "easy blend" : o.ease >= 40 ? "workable" : "needs a cut or echo"}${o.rhythm ? "" : " · tempo and key only"}</div>`}
+        ${(o.shown_warnings || []).length ? `<div class="m" style="grid-column:1/3;color:var(--warn,#fab005)">⚠ ${esc(o.shown_warnings.join(" · "))}</div>` : ""}</div>`; }).join("")
+      : `<div class="msg">${IX ? `No ${esc(nsort)} ideas from here yet. Try Explorer at the top, another intention, or ✦ Surprise me.` : "Nothing here yet."}</div>`);
   }, 120);
 }
 
@@ -421,6 +426,7 @@ drawAssist();
 $("#testpage").onclick = () => { location.href = "/test" + (sel >= 0 ? "?n=" + sel : ""); };
 $("#classic").onclick = () => window.open("/classic", "collide-classic", "width=1300,height=880,resizable=yes");
 $("#help").onclick = () => $("#keys").classList.toggle("on");
+document.addEventListener("click", e => { const m = $("#menu"); if (m && (!e.target.closest("#menu") || e.target.closest(".dd button"))) m.removeAttribute("open"); });
 document.addEventListener("click", async e => { if (e.target.id === "rbre") { e.target.disabled = true; S.rb = await post("/api/rb/sync", {}); await load(); } });
 
 // drag tracks into the crate (from the table or suggestions), reorder inside the crate
