@@ -17,7 +17,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
 
-from . import __version__, feed, testing, gig, lab, quality, rblink, safety, setorder, taste, tricks
+from . import __version__, feed, testing, gig, lab, quality, rblink, safety, setorder, soulseek, taste, tricks
 from .intel import intent, styles
 from .explore import assist as xassist, bridges as xbridges, evidence as xevidence, surprise as xsurprise, transitions as xtrans
 from .intel import pair as pairs
@@ -723,6 +723,14 @@ class App:
                 scored.append((score, n))
         return [n for _, n in sorted(scored, reverse=True)]
 
+    def soulseek_add(self, ns: list[int], missing: bool = False) -> dict:
+        """Put tracks on the Soulseek wishlist (a CSV in the data folder that the BatchSeek plugin reads).
+        COLLIDE itself never searches or downloads."""
+        items = soulseek.track_items([self.tracks[n] for n in ns if 0 <= n < len(self.tracks)], "idea")
+        if missing and self.lib.rb:
+            items += soulseek.missing_items(self.lib.rb.get("tracks", []))
+        return soulseek.add(self.out, items)
+
     def crate_send(self, name: str, ns: list[int]) -> dict:
         name = (name or "COLLIDE crate").strip()[:80]
         paths = [self.tracks[n].file for n in ns if 0 <= n < len(self.tracks) and self.tracks[n].file and os.path.isfile(self.tracks[n].file)]
@@ -1325,6 +1333,8 @@ def make_handler(app: App):
                     self.send_json({"missing": app.extra_state["missing"], "overlap": app.extra_state["overlap"], "plan": app.extra_state["plan"]})
                 elif url.path == "/api/pack":
                     self.send_json(app.pack_check(int(q.get("playlist", 0)), q.get("arc", "peak"), q.get("to", "")))
+                elif url.path == "/api/soulseek":
+                    self.send_json({"wishlist": soulseek.read(app.out)})
                 elif url.path == "/api/sources":
                     self.send_json({"sources": app.extra_state["sources"]})
                 elif url.path == "/gig-sheet":
@@ -1381,6 +1391,8 @@ def make_handler(app: App):
                     self.send_json(app.test_save(raw))
                 elif url.path == "/api/styles/get":
                     self.send_json(app.styles_get())
+                elif url.path == "/api/soulseek":
+                    self.send_json(app.soulseek_add([int(n) for n in raw.get("ns", [])][:2000], bool(raw.get("missing"))))
                 elif url.path == "/api/crate/send":
                     self.send_json(app.crate_send(str(raw.get("name", "")), [int(n) for n in raw.get("ns", [])][:2000]))
                 elif url.path == "/api/crate/order":
