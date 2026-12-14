@@ -33,9 +33,30 @@ class Wishlist(unittest.TestCase):
         self.assertEqual(soulseek.add(self.out, [{"artist": "Nicolini", "title": "Tie It Up", "reason": "idea"}])["added"], 0)
         self.assertEqual(sorted(p.name for p in self.out.iterdir()), [soulseek.FILE])  # nothing else written
 
-    def test_damaged_file_is_read_as_empty(self):
-        (self.out / soulseek.FILE).write_bytes(b"\xff\xfe\x00garbage")
+    def test_damaged_file_is_never_overwritten(self):
+        damaged = b"\xff\xfe\x00garbage"
+        (self.out / soulseek.FILE).write_bytes(damaged)
         self.assertEqual(soulseek.read(self.out), [])
+        r = soulseek.add(self.out, [{"artist": "A", "title": "B", "reason": "idea"}])
+        self.assertEqual(r["added"], 0)
+        self.assertIn("Nothing was changed", r["error"])
+        self.assertEqual((self.out / soulseek.FILE).read_bytes(), damaged)
+
+    def test_odd_titles_and_extra_columns_survive(self):
+        (self.out / soulseek.FILE).write_text("\ufeffQuery,Reason,My note\nOld - One,idea,keep this\n", encoding="utf-8")
+        soulseek.add(self.out, [{"artist": 'Smith, "DJ"', "title": "Line\nbreak, with = comma", "reason": "idea"}])
+        rows = soulseek.read(self.out)
+        self.assertEqual(rows[0]["My note"], "keep this")
+        self.assertEqual(rows[1]["Query"], 'Smith, "DJ" - Line break, with = comma')
+        self.assertNotIn("\n", (self.out / soulseek.FILE).read_text(encoding="utf-8-sig").split("\n", 2)[2].rstrip("\r\n"))
+
+    def test_parallel_adds_lose_nothing(self):
+        threads = [threading.Thread(target=soulseek.add, args=(self.out, [{"artist": "A", "title": f"T{i}", "reason": "idea"}]))
+                   for i in range(20)]
+        [t.start() for t in threads]
+        [t.join() for t in threads]
+        self.assertEqual(len(soulseek.read(self.out)), 20)
+        self.assertEqual(sorted(p.name for p in self.out.iterdir()), [soulseek.FILE])
 
     def test_ideas_only_for_tracks_without_a_file_and_missing_only_for_gone_files(self):
         items = soulseek.track_items([track("Have It", ["A"], file="C:/m/a.flac"), track("Want It", ["B", "C"], isrc="Q1")], "idea")
@@ -58,9 +79,11 @@ class ThroughTheServer(unittest.TestCase):
         self.server.shutdown()
         self.server.server_close()
 
-    def call(self, path, body=None, token=True):
+    def call(self, path, body=None, token=True, origin=None):
         data = None if body is None else json.dumps(body).encode()
         headers = {"X-Collide-Token": self.app.token} if token else {}
+        if origin:
+            headers["Origin"] = origin
         req = urllib.request.Request(self.base + path, data=data, headers=headers, method="GET" if body is None else "POST")
         with urllib.request.urlopen(req) as r:
             return json.loads(r.read())
@@ -76,3 +99,8 @@ class ThroughTheServer(unittest.TestCase):
         with self.assertRaises(urllib.error.HTTPError) as e:
             self.call("/api/soulseek", {"ns": [0]}, token=False)
         self.assertEqual(e.exception.code, 403)
+        for path, body in (("/api/soulseek", {"ns": [0]}), ("/api/soulseek", None)):
+            with self.assertRaises(urllib.error.HTTPError) as e:
+                self.call(path, body, origin="https://evil.example")
+            self.assertEqual(e.exception.code, 403)
+        self.assertFalse((self.out / soulseek.FILE).exists())
