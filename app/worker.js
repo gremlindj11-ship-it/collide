@@ -15,7 +15,9 @@ onmessage = async e => {
   try {
     await ready;
     let out;
-    if (cmd === "load") {
+    if (cmd === "ping") {
+      out = true;
+    } else if (cmd === "load") {
       py.globals.set("_xml", args.xml);
       py.runPython("_data = webcore.parse_rekordbox_xml(_xml); brain = webcore.Brain(_data); del _xml");
       if (args.saved) { py.globals.set("_saved", py.toPy(args.saved)); py.runPython("brain.load_rhythms(_saved); del _saved"); }

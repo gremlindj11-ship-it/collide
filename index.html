@@ -39,6 +39,9 @@ nav a.gh{color:var(--ink);background:var(--teal);padding:10px 14px;border-radius
 .cta{display:flex;gap:12px;flex-wrap:wrap}
 .btn{display:inline-flex;align-items:center;min-height:48px;padding:0 20px;border-radius:6px;font-weight:700;text-decoration:none;border:2px solid var(--ink)}
 .btn.solid{background:var(--ink);color:var(--tx)}
+.btn.open{min-height:60px;padding:0 30px;border-radius:999px;font-size:18px;gap:12px;box-shadow:0 10px 30px -10px #0d0f12aa;transition:transform .15s,box-shadow .15s}
+.btn.open:hover{transform:translateY(-2px);box-shadow:0 16px 34px -12px #0d0f12cc}
+.btn.open span{transition:transform .15s}.btn.open:hover span{transform:translateX(4px)}
 .btn:focus-visible,nav a:focus-visible{outline:3px solid var(--teal);outline-offset:3px}
 .small{font-size:14px;margin-top:14px;opacity:.85}
 #scene{width:100%;height:auto;display:block}
@@ -86,6 +89,7 @@ footer p{max-width:none}
  .grid,.cols,.steps{grid-template-columns:minmax(0,1fr)}
 }
 @media(max-width:520px){.moves .wrap{grid-template-columns:minmax(0,1fr)} nav a:not(.gh){display:none}}
+@media(prefers-reduced-motion:reduce){.btn.open,.btn.open span{transition:none}}
 </style>
 </head>
 <body>
@@ -95,8 +99,8 @@ footer p{max-width:none}
  <a href="#moves">How it thinks</a>
  <a href="#status">What's tested</a>
  <a href="#install">Install</a>
- <a href="app/">Web app</a>
- <a class="gh" href="https://github.com/gremlindj11-ship-it/collide">GitHub</a>
+ <a href="https://github.com/gremlindj11-ship-it/collide">GitHub</a>
+ <a class="gh" href="app/">Open COLLIDE</a>
 </div></nav>
 
 <header class="hero band"><div class="wrap">
@@ -105,10 +109,9 @@ footer p{max-width:none}
   <h1>COLLIDE</h1>
   <p class="lede">A free companion to Rekordbox for DJs who play across genres. It listens to your own collection and helps you decide where to take the room next.</p>
   <div class="cta">
-   <a class="btn solid" href="https://github.com/gremlindj11-ship-it/collide/archive/refs/heads/main.zip">Download for Windows</a>
-   <a class="btn" href="app/">Try it in your browser</a>
+   <a class="btn solid open" href="app/">Open COLLIDE <span aria-hidden="true">→</span></a>
   </div>
-  <p class="small">The Windows app needs Python 3.12 and FFmpeg. The web app runs in your browser with a demo or your Rekordbox XML. Either way, nothing is uploaded.</p>
+  <p class="small">Free, nothing to install. Opens right here in Chrome or Edge on your computer. Nothing is uploaded.<br>Prefer a desktop app? <a href="#install">Download for Windows</a>.</p>
  </div>
  <svg id="scene" viewBox="0 0 640 440" role="img" aria-label="Two track waveforms meeting in a crossfade, with four ways out labelled Flow, Lift, Twist and Reset"></svg>
 </div></header>
