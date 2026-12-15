@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>COLLIDE</title>
 <link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@700;800&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 <meta name="description" content="A free, private DJ companion for Rekordbox. Your music never leaves your computer.">
 <style>
 :root{--bg:#0d0f12;--panel:#121418;--line:#22272e;--ink:#e6e8eb;--dim:#8d96a0;--ac:#2fd3a0;--warn:#f0c04a;--bad:#ff6b6b;color-scheme:dark}
@@ -20,15 +23,46 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--ac);outline-off
 .dim{color:var(--dim)}.tag{font-size:10px;padding:0 5px;border:1px solid #2a3038;border-radius:3px;margin-left:4px;white-space:nowrap}
 .tag.ambitious{color:var(--bad);border-color:#6b1e1e}.tag.skill{color:var(--warn);border-color:#6b5a1e}.tag.easy{color:var(--ac);border-color:#1e6b52}
 /* welcome */
-#welcome{height:100%;overflow:auto;display:grid;place-items:center;padding:24px}
-#welcome .card{max-width:640px}
-#welcome h1{font-size:44px;letter-spacing:.12em;margin:0 0 4px;color:var(--ac)}
-#welcome .lead{font-size:18px;margin:0 0 18px}
-#welcome ol{padding-left:20px;color:var(--dim);font-size:14px}#welcome ol b{color:var(--ink)}
-#welcome .row{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0}
-#welcome .row button{font-size:15px;padding:10px 16px}
-#welcome .small{font-size:12px;color:var(--dim)}
-#status{margin-top:10px;color:var(--warn);min-height:20px}
+#welcome{--pink:#ff5c8a;--teal:#38d9a9;height:100%;overflow:auto;background:radial-gradient(1200px 600px at 12% -10%,#ff5c8a1f,transparent 60%),radial-gradient(900px 500px at 100% 110%,#38d9a91a,transparent 60%),var(--bg);font:15px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+#welcome .wrap{max-width:980px;margin:0 auto;padding:28px 28px 40px;min-height:100%;display:flex;flex-direction:column}
+#welcome .top{display:flex;align-items:center;justify-content:space-between;gap:16px}
+#welcome .mark{font:800 18px/1 Unbounded,Inter,sans-serif;letter-spacing:.04em;color:var(--ink);text-decoration:none}#welcome .mark span{color:var(--pink)}
+#welcome .top a.back{color:var(--dim);text-decoration:none;font-size:14px}#welcome .top a.back:hover{color:var(--ink)}
+#welcome .mid{flex:1;display:flex;flex-direction:column;justify-content:center;padding:48px 0 28px}
+#welcome h1{font:800 clamp(34px,5vw,56px)/1.04 Unbounded,Inter,sans-serif;margin:0;letter-spacing:-.01em;color:var(--ink)}
+#welcome .lead{font-size:18px;color:var(--dim);margin:14px 0 36px;max-width:52ch}
+#welcome .ways{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:18px}
+#welcome .way{position:relative;background:#15181dcc;border:1px solid var(--line);border-radius:16px;padding:26px 26px 24px;display:flex;flex-direction:column;transition:border-color .2s,background .2s}
+#welcome .lbl{font:700 11px/1 Inter,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--c);margin-bottom:12px}
+#welcome .path{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;margin:6px 0 4px}
+#welcome .way.mine{--c:var(--pink)}#welcome .way.demo{--c:var(--teal)}
+#welcome .way.drag{border-color:var(--pink);background:#ff5c8a14}
+#welcome .way h2{font:700 20px/1.2 Unbounded,Inter,sans-serif;margin:0 0 6px;color:var(--ink)}
+#welcome .way p{margin:0;color:var(--dim)}
+#welcome .steps{list-style:none;margin:18px 0 22px;padding:0;display:grid;gap:14px;counter-reset:s}
+#welcome .steps li{display:grid;grid-template-columns:28px 1fr;gap:12px;align-items:start;color:var(--dim);counter-increment:s}
+#welcome .steps li:before{content:counter(s);display:grid;place-items:center;width:28px;height:28px;border-radius:50%;border:1px solid #ff5c8a66;color:var(--pink);font:700 13px/1 Unbounded,Inter,sans-serif}
+#welcome .steps b{color:var(--ink);font-weight:600}
+#welcome kbd{font:600 13px/1 Inter,system-ui,sans-serif;color:var(--ink);background:#22272e;border:1px solid #333a44;border-bottom-width:2px;border-radius:5px;padding:2px 7px;white-space:nowrap}
+#welcome .act{margin-top:auto;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+#welcome .big{font:700 15px/1 Inter,system-ui,sans-serif;border-radius:999px;padding:15px 24px;border:0;cursor:pointer;transition:transform .15s,filter .15s}
+#welcome .big:hover{filter:brightness(1.08);transform:translateY(-1px)}#welcome .big:disabled{opacity:.6;cursor:progress;transform:none}
+#welcome .big.p{background:var(--pink);color:#160309}#welcome .big.t{background:transparent;color:var(--teal);box-shadow:inset 0 0 0 1.5px var(--teal)}
+#welcome .or{color:var(--dim);font-size:13px}
+#welcome .demo p{margin-bottom:22px}
+#welcome .foot{display:flex;justify-content:space-between;align-items:center;gap:18px;flex-wrap:wrap;color:var(--dim);font-size:13px;border-top:1px solid var(--line);padding-top:18px}
+#welcome .eng{display:flex;align-items:center;gap:10px}
+#welcome .dot{width:8px;height:8px;border-radius:50%;background:var(--warn);box-shadow:0 0 0 0 #f0c04a88;animation:pulse 1.6s infinite}
+#welcome .eng.ok .dot{background:var(--teal);animation:none}#welcome .eng.bad .dot{background:var(--bad);animation:none}
+@keyframes pulse{70%{box-shadow:0 0 0 8px #f0c04a00}100%{box-shadow:0 0 0 0 #f0c04a00}}
+#welcome .bar{width:120px;height:3px;border-radius:3px;background:#22272e;overflow:hidden}#welcome .bar i{display:block;height:100%;width:35%;border-radius:3px;background:linear-gradient(90deg,var(--pink),var(--teal));animation:slide 1.4s ease-in-out infinite}
+#welcome .eng.ok .bar{display:none}
+@keyframes slide{0%{transform:translateX(-100%)}100%{transform:translateX(300%)}}
+#welcome .foot a{color:var(--dim)}
+#status{margin-top:16px;color:var(--warn);min-height:22px;font-size:14px}
+#welcome .warnbox{display:none;margin:0 0 24px;padding:12px 16px;border-radius:12px;background:#f0c04a14;border:1px solid #f0c04a55;color:var(--ink);font-size:14px}
+@media (max-width:760px){#welcome .ways{grid-template-columns:minmax(0,1fr)}#welcome .wrap{padding:20px}}
+@media (prefers-reduced-motion:reduce){#welcome *{animation:none!important;transition:none!important}}
 /* app */
 #app{display:none;height:100%;grid-template-rows:42px 1fr 52px;grid-template-columns:200px 1fr 360px}
 header{grid-column:1/4;display:flex;align-items:center;gap:10px;padding:0 10px;border-bottom:1px solid var(--line);background:var(--panel)}
@@ -61,17 +95,36 @@ footer{grid-column:1/4;display:flex;align-items:center;gap:12px;padding:0 12px;b
 </style>
 </head>
 <body>
-<div id="welcome"><div class="card">
-  <h1>COLLIDE</h1>
-  <p class="lead">A free DJ companion for Rekordbox. It suggests where your set could go next and shows how to get there, as ideas, never as rules.</p>
-  <ol>
-    <li>In Rekordbox: <b>File → Export Collection in xml format</b>.</li>
-    <li>Open that file here. Then, if you like, let COLLIDE <b>listen to your music folder</b> so it can hear energy, drums and sections.</li>
-  </ol>
-  <div class="row"><button class="go" id="openxml">Open my Rekordbox XML</button><button id="demo">Try a demo collection</button></div>
-  <p class="small"><b>Private by design.</b> Everything runs in this browser tab. Your collection and music are never uploaded; there is no account and no tracking. Readings are kept in this browser only, and you can delete them from the ☰ menu.</p>
-  <p class="small">Free and open source (GPL). <a href="https://github.com/gremlindj11-ship-it/collide" style="color:var(--ac)">Code on GitHub</a>. First load fetches about 15 MB of the Python engine, then it is cached.</p>
-  <div id="status"></div>
+<div id="welcome"><div class="wrap">
+  <div class="top"><a class="mark" href="../">COLL<span>I</span>DE</a><a class="back" href="../">About COLLIDE</a></div>
+  <div class="mid">
+    <div class="warnbox" id="devwarn">COLLIDE needs a computer. Open this page in <b>Chrome</b> or <b>Edge</b> on your laptop or desktop.</div>
+    <h1>Let's get you started.</h1>
+    <p class="lead">COLLIDE reads your Rekordbox library and suggests where your set could go next. Pick one way in.</p>
+    <div class="ways">
+      <section class="way mine" id="mine">
+        <div class="lbl">Your library</div>
+        <h2>Use my music</h2>
+        <p>Two steps, about a minute.</p>
+        <ol class="steps">
+          <li><span>In <b>Rekordbox</b>, click<br><span class="path"><kbd>File</kbd> › <kbd>Export Collection in xml format</kbd></span><br>Save it somewhere easy, like your <b>Desktop</b>.</span></li>
+          <li><span>Come back here and pick that file. You can also drag it onto this page.</span></li>
+        </ol>
+        <div class="act"><button class="big p" id="openxml">Choose my Rekordbox file</button></div>
+      </section>
+      <section class="way demo">
+        <div class="lbl">Demo</div>
+        <h2>Just look around</h2>
+        <p>Try COLLIDE with a made-up demo collection. Nothing to prepare.</p>
+        <div class="act"><button class="big t" id="demo">Try the demo</button></div>
+      </section>
+    </div>
+    <div id="status" role="status" aria-live="polite"></div>
+  </div>
+  <div class="foot">
+    <div class="eng" id="eng"><span class="dot"></span><span id="engtxt">Getting COLLIDE ready. The first visit takes about a minute.</span><span class="bar"><i></i></span></div>
+    <div>Nothing is uploaded. Your files stay on this computer. · <a href="https://github.com/gremlindj11-ship-it/collide">Free and open source</a></div>
+  </div>
 </div></div>
 
 <div id="app">
@@ -119,20 +172,33 @@ const call = (cmd, args, transfer) => new Promise((ok, no) => { const id = ++seq
 // ------------------------------------------------------------ state
 let T = [], PL = [], RH = {}, files = new Map(), src = -1, view = [], sel = -1, tab = "next", intent = pref.get("intent", "flow"), level = pref.get("level", "copilot");
 let demo = false, crate = [], ca = -1, cb = -1, cview = pref.get("cview", "map"), NX = {n: -1, opts: []}, cam = {x: 0, y: 0, z: 1}, mdrag = null;
-const status = t => { $("#status").textContent = t; };
+const status = t => { const el = $("#status"); el.textContent = t; el.style.color = /could not|isn't|no tracks/i.test(t) ? "var(--warn)" : "var(--dim)"; };
+// engine readiness (the worker starts loading as soon as the page opens)
+const eng = (cls, t) => { $("#eng").className = "eng " + cls; $("#engtxt").textContent = t; };
+call("ping").then(() => eng("ok", "COLLIDE is ready.")).catch(() => eng("bad", "COLLIDE could not start. Check your internet connection and reload the page."));
+const busy = (on, b) => { for (const x of ["#openxml", "#demo"]) $(x).disabled = on; if (b) { b.dataset.t = b.dataset.t || b.textContent; b.textContent = on ? "Opening…" : b.dataset.t; } else for (const x of ["#openxml", "#demo"]) if ($(x).dataset.t) $(x).textContent = $(x).dataset.t; };
+if (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || !("webkitdirectory" in document.createElement("input"))) $("#devwarn").style.display = "block";
 async function start(xml, saved) {
-  status("Starting the engine (first time: about 15 MB, then cached)…");
+  status($("#eng").classList.contains("ok") ? "Opening…" : "Opening as soon as COLLIDE is ready. The first visit takes about a minute…");
   const r = await call("load", {xml, saved});
   T = r.tracks; PL = r.playlists; RH = {}; for (const [n, v] of Object.entries(r.listened)) RH[n] = v;
-  if (!T.length) { status("That file has no tracks. In Rekordbox use File → Export Collection in xml format."); return; }
-  $("#welcome").style.display = "none"; $("#app").style.display = "grid";
+  if (!T.length) { busy(false); status("That file has no tracks. In Rekordbox use File › Export Collection in xml format, then pick the new file."); return; }
+  busy(false); status(""); $("#welcome").style.display = "none"; $("#app").style.display = "grid";
   drawAssist(); drawSources(); filter(); setCview(cview); drawCrate(); counts();
   const first = view.find(n => T[n].bpm); if (first != null) pick(first);
 }
 $("#openxml").onclick = $("#m-xml").onclick = () => $("#fxml").click();
-$("#fxml").onchange = async e => { const f = e.target.files[0]; if (!f) return; const xml = await f.text();
-  try { await DB.set("xml", xml); const saved = await DB.get("rh") || {}; await start(xml, saved); } catch (err) { status("Could not read that file: " + err.message); } };
-$("#demo").onclick = async () => { try { status("Loading demo…"); const [x, rh] = await Promise.all([fetch("demo.xml").then(r => r.text()), fetch("demo-rh.json").then(r => r.json())]); await start(x, rh); demo = true; $("#listen").style.display = "none"; $("#lcount").textContent = "Demo: made-up tracks and readings"; } catch (err) { status(err.message); } };
+async function openFile(f) { if (!f) return;
+  if (!/\.xml$/i.test(f.name)) { status("That isn't a Rekordbox file. Pick the .xml file you saved from Rekordbox."); return; }
+  busy(true, $("#openxml")); const xml = await f.text();
+  try { await DB.set("xml", xml); const saved = await DB.get("rh") || {}; await start(xml, saved); } catch (err) { busy(false); status("Could not read that file. Make sure it came from Rekordbox's File › Export Collection in xml format."); } }
+$("#fxml").onchange = e => { openFile(e.target.files[0]); e.target.value = ""; };
+{ const w = $("#welcome"), m = $("#mine"); let depth = 0;
+  w.addEventListener("dragenter", e => { e.preventDefault(); depth++; m.classList.add("drag"); });
+  w.addEventListener("dragleave", () => { if (--depth <= 0) { depth = 0; m.classList.remove("drag"); } });
+  w.addEventListener("dragover", e => e.preventDefault());
+  w.addEventListener("drop", e => { e.preventDefault(); depth = 0; m.classList.remove("drag"); openFile(e.dataTransfer.files[0]); }); }
+$("#demo").onclick = async () => { try { busy(true, $("#demo")); const [x, rh] = await Promise.all([fetch("demo.xml").then(r => r.text()), fetch("demo-rh.json").then(r => r.json())]); await start(x, rh); demo = true; $("#listen").style.display = "none"; $("#lcount").textContent = "Demo: made-up tracks and readings"; } catch (err) { busy(false); status("The demo could not load. Check your internet connection and try again."); } };
 // ------------------------------------------------------------ listening
 $("#listen").onclick = $("#m-folder").onclick = () => $("#fdir").click();
 $("#fdir").onchange = e => { const fs = [...e.target.files].filter(f => /\.(mp3|m4a|aac|wav|flac|ogg|opus|aif|aiff)$/i.test(f.name));
@@ -285,7 +351,7 @@ document.addEventListener("click", e => { const m = $("#menu"); if (!e.target.cl
 $("#m-forget").onclick = async () => { await DB.clear(); try { Object.keys(localStorage).filter(k => k.startsWith("collide.")).forEach(k => localStorage.removeItem(k)); } catch (e) {} location.reload(); };
 $("#m-about").onclick = () => { $("#app").style.display = "none"; $("#welcome").style.display = "grid"; status(""); };
 // ------------------------------------------------------------ resume from last visit
-(async () => { const xml = await DB.get("xml"); if (xml) { try { await start(xml, await DB.get("rh") || {}); } catch (e) { status(e.message); } } })();
+(async () => { const xml = await DB.get("xml"); if (xml) { busy(true); try { await start(xml, await DB.get("rh") || {}); } catch (e) { busy(false); status("Could not reopen your last collection. Choose your Rekordbox file again."); } } })();
 }
 </script>
 </body>
