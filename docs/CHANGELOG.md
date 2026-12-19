@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased (branch aim-assist-bass)
+
+### Bass swap (experimental, not yet measured on real tracks)
+- New `collide/intel/bass.py`: a bar-by-bar bassline map (low end held between the beats, not just on them), voted per 4-bar phrase, with a confidence. No genre rule: rolling, acid, sub and kick-less breaks all count; a kick alone does not.
+- **BASS IN / BASS OUT** moments per track, for memory cues on Rekordbox's own waveform. No cue when the map is unsure.
+- **Swap** for an A-to-B blend: the bars where both basslines would sound together and the phrase line to swap on. Separate from the frozen recommender (`pair.py` is unchanged).
+- Tests in `tests/test_bass.py` on synthetic audio (rolling, acid, sub break, half-time, no grid, no bass, bass throughout).
+
 ## 0.11.0 (26 Nov 2026)
 
 ### Listening tests (new Test page: the Test button in the top bar)
