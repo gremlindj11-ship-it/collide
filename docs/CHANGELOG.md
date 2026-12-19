@@ -8,6 +8,12 @@
 - **Swap** for an A-to-B blend: the bars where both basslines would sound together and the phrase line to swap on. Separate from the frozen recommender (`pair.py` is unchanged).
 - Tests in `tests/test_bass.py` on synthetic audio (rolling, acid, sub break, half-time, no grid, no bass, bass throughout).
 
+### Live help and after-set report (experimental, not yet run with Rekordbox)
+- **Set log** (`collide/live/setlog.py`): the deck reader appends one JSON line per reading (deck, title, artist, elapsed, BPM). Plays and transitions come from where each deck's time moves. One source for live help and the report.
+- **Timing verdict** (`live/judge.py`): when B comes in, how far its bar line landed from A's: PERFECT (quarter beat), GOOD (half), EARLY or LATE, and whether both were on an 8-bar phrase line. Uses Rekordbox's own beatgrids; says so when it had to estimate.
+- **Edge line** (`collide live`): one 4 px line on the screen edge over Rekordbox. The phrase fills as A plays; the line brightens over the last 4 bars when the next track is waiting; one word for 4 seconds after B comes in; red with TWO BASSLINES while both basslines play. Levels: FLOW/BLEND show everything, COLLISION drops the phrase fill, CHAOS only the bass warning. Click hides it for a minute, right-click closes. `--simulate` plays a made-up blend.
+- **After-set report** (`collide report LOG`): per transition the timing word, phrase, blend length, tempo gap, bars with two basslines, and one tip. Markdown beside the log, made on this computer.
+
 ## 0.11.0 (26 Nov 2026)
 
 ### Listening tests (new Test page: the Test button in the top bar)

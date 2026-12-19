@@ -425,6 +425,61 @@ def cmd_ui(a) -> None:
     serve(a.playlists or [], Path(a.out), a.port, not a.no_browser)
 
 
+def cmd_live(a) -> None:
+    """The edge line over Rekordbox, fed by the deck reader's set log."""
+    from .live import edge
+
+    out = Path(a.out)
+    log = Path(a.log) if a.log else out / "sets" / time.strftime("%Y-%m-%d.jsonl")
+    log.parent.mkdir(parents=True, exist_ok=True)
+    if a.simulate:
+        import threading
+
+        log = out / "sets" / "simulated.jsonl"
+        log.write_text("", encoding="utf-8")
+        threading.Thread(target=edge.simulate, args=(log, a.speed), daemon=True).start()
+        live = edge.Live(level=a.level)
+    else:
+        grid_for, map_for = edge.resolver(out)
+        live = edge.Live(grid_for, map_for, a.level)
+    print(f"Edge line on. Reading {log}. Click the line to hide it for a minute, right-click to close.")
+    edge.run(log, live, a.edge)
+
+
+def cmd_report(a) -> None:
+    """After the set: how each transition went, as a Markdown file beside the log."""
+    from .live import report, setlog
+
+    log = Path(a.log)
+    grid_for = map_for = None
+    if not a.no_rekordbox:
+        try:
+            from .live import edge
+
+            grid_for, map_for = edge.resolver(Path(a.out))
+        except Exception:
+            grid_for = map_for = None
+    rows = setlog.read(log)
+    names = {p.name for p in setlog.plays(rows)}
+    grids = {n: g for n in names if grid_for and (g := grid_for(n, 0)) is not None}
+    maps = {}
+    if map_for:
+        for n in names:
+            m = map_for(n)
+            for _ in range(120):  # bass maps are made in the background, a few seconds each
+                if not (m and m.get("pending")):
+                    break
+                time.sleep(1)
+                m = map_for(n)
+            if m and not m.get("pending") and not m.get("error"):
+                maps[n] = m
+    rep = report.build(rows, grids, maps)
+    dest = log.with_suffix(".report.md")
+    dest.write_text(report.markdown(rep, log.stem), encoding="utf-8")
+    print(rep["summary"])
+    print(f"Report: {dest}")
+
+
 def main(argv=None) -> None:
     for s in (sys.stdout, sys.stderr):
         try:
@@ -550,6 +605,21 @@ def main(argv=None) -> None:
     p.add_argument("--librosa", action="store_true")
     p.add_argument("--out", default=default_out())
     p.set_defaults(fn=cmd_benchmark)
+
+    p = sub.add_parser("live", help="the edge line over Rekordbox while you play (phrase, next track, timing, bass clash)")
+    p.add_argument("--log", help="set log the deck reader writes (default: Data\\sets\\<today>.jsonl)")
+    p.add_argument("--level", choices=["FLOW", "BLEND", "COLLISION", "CHAOS"], default="FLOW")
+    p.add_argument("--edge", choices=["bottom", "top"], default="bottom")
+    p.add_argument("--simulate", action="store_true", help="play a made-up blend to try the line without Rekordbox")
+    p.add_argument("--speed", type=float, default=1.0)
+    p.add_argument("--out", default=default_out())
+    p.set_defaults(fn=cmd_live)
+
+    p = sub.add_parser("report", help="after the set: how each transition went, from a set log")
+    p.add_argument("log")
+    p.add_argument("--no-rekordbox", action="store_true", help="use tempo only, no Rekordbox grids or bass maps")
+    p.add_argument("--out", default=default_out())
+    p.set_defaults(fn=cmd_report)
 
     a = ap.parse_args(argv if argv is not None else (sys.argv[1:] or ["ui"]))
     if not getattr(a, "fn", None):

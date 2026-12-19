@@ -42,6 +42,9 @@ by automated tests that pass (48 of them) and run end to end on that material. I
 | rekordbox export | **Never imported into rekordbox. Never tried on CDJs.** |
 | Audio analysis (tempo, key) on real music | Only benchmarked on generated audio. |
 | "Sounds alike", Plot twist, Roulette, playbook, previews | As in 0.5. |
+| Bass map, BASS IN/OUT, bass swap (`intel/bass.py`) | Synthetic audio only. Never run on her tracks. |
+| Edge line (`collide live`): phrase fill, glow before the line, timing word, two-basslines red | Run on a simulated blend on Linux only. Needs the deck reader (`live.ps1`, on her PC, not in the repo) to append to the set log. Never run on Windows or over Rekordbox. |
+| After-set report (`collide report`) | Simulated set logs only. Cannot see EQ or effects, so a bass clash means both tracks had a bassline, not that she failed to cut one. |
 
 ## Planned (designed, not built)
 

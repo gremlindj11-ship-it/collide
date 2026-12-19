@@ -123,15 +123,13 @@ def swap(ma: dict, mb: dict, a_out: float, b_in: float, overlap_bars: int = 32) 
     if not ma or not mb or ma.get("error") or mb.get("error"):
         return None
     ia, ib = max(0, _bar_at(ma, a_out)), max(0, _bar_at(mb, b_in))
-    clash, b_first, a_last = [], None, None
+    clash, b_first = [], None
     for k in range(overlap_bars):
         pa, pb = ia + k, ib + k
         a_on = pa < len(ma["on"]) and ma["on"][pa]
         b_on = pb < len(mb["on"]) and mb["on"][pb]
         if b_on and b_first is None:
             b_first = k
-        if a_on:
-            a_last = k
         if a_on and b_on:
             clash.append(k)
     if b_first is None:
