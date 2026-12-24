@@ -119,9 +119,9 @@ but that has not been observed.
 | Tempo within 0.05% of Rekordbox (double or half allowed) | 35 of 35 |
 | Beat within 50 ms of Rekordbox | 31 of 35 (the other four sit about half a beat away) |
 | Same bar line as Rekordbox | 25 of 35 |
-| Same bar line, when four of five clues agree | 16 of 17 |
-| Tracks without a Rekordbox grid that get a beat | 29 of 29 |
-| ... and are sure enough of the bar line to get marks | 10 of 29; the other 19 stay blank |
+| Same beat and bar line, when COLLIDE says it is sure of both | 15 of 16 |
+| Tracks without a Rekordbox grid that get a beat | 26 of 29 |
+| ... and are sure enough of the bar line to get marks | 10 of 29; the other 19 get no marks |
 | Marks on a 4-bar line, never snapped there (chance 25%) | 131 of 199 |
 | Marks on an 8-bar line (chance 12.5%) | 99 of 199 |
 

@@ -31,6 +31,7 @@ VERSION = 3
 SR = 11025
 HOP = 128  # 11.6 ms frames
 N_FFT = 1024
+STEADY_GRID = 0.6  # below this the tempo moves too much for one straight grid
 LAG = N_FFT / SR * 0.88  # a hit shows up in the flux when it enters the window, ~80 ms before its true time (measured)
 
 
@@ -86,9 +87,10 @@ def estimate_grid(flux: np.ndarray, bpm: float) -> tuple[np.ndarray, np.ndarray]
 
 def find_grid(flux: np.ndarray, energy: np.ndarray, bpm_hint: float = 0.0):
     """(beats, beat numbers, beat confidence, bar confidence) for a track Rekordbox has no grid for, or None."""
-    g = gridfit.fit(flux, energy, SR / HOP, LAG, bpm_hint)
-    if g and g["confidence"] >= 0.5:
-        return g["beats"], g["beat_no"], g["confidence"], g["bar_confidence"]
+    for hint in ([bpm_hint, 0.0] if bpm_hint else [0.0]):  # a tempo written in a file can be wrong: then listen for it
+        g = gridfit.fit(flux, energy, SR / HOP, LAG, hint)
+        if g and g["confidence"] >= STEADY_GRID:
+            return g["beats"], g["beat_no"], g["confidence"], g["bar_confidence"]
     if bpm_hint:
         return (*estimate_grid(flux, bpm_hint), 0.3, 0.2)
     return None

@@ -77,10 +77,20 @@ def _phase(env: np.ndarray, fr: float, bpm: float) -> float:
 
 
 def _agree(env: np.ndarray, fr: float, bpm: float) -> float:
-    """Do separate quarters of the track put the beat in the same place? 1 = yes, 0 = no."""
-    parts = np.array_split(np.arange(len(env)), 4)
-    z = np.array([_pulse(env[p], p / fr, bpm)[0] for p in parts])
-    return float(np.abs(z.sum()) / (np.abs(z).sum() + 1e-9))
+    """Does one straight grid explain the whole track? 1 = yes, 0 = no. Each quarter's pulse at this tempo is compared
+    with the strongest pulse that quarter has at any tempo within 12%, so a part played at another tempo counts against
+    the grid instead of just going quiet."""
+    step = max(1, int(fr // 40))
+    m = len(env) // step * step
+    e = env[:m].reshape(-1, step).mean(axis=1)
+    t = (np.arange(len(e)) * step + (step - 1) / 2) / fr
+    near = np.linspace(bpm * 0.88, bpm * 1.12, 97)
+    z, own = [], []
+    for p in np.array_split(np.arange(len(e)), 4):
+        here = _pulse(e[p], t[p], bpm)[0]
+        z.append(here)
+        own.append(max(abs(here), float(np.abs(_pulse(e[p], t[p], near)).max())))
+    return float(abs(sum(z)) / (sum(own) + 1e-9))
 
 
 def _changes(energy: np.ndarray, span: int) -> np.ndarray:

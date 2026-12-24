@@ -98,6 +98,13 @@ class TestMarks(unittest.TestCase):
             w.writeframes((x * 32000).astype("<i2").tobytes())
         self.assertEqual(rhythm.analyse(str(p)).get("error"), "no steady beat found")
 
+    def test_a_wrong_tempo_in_the_file_is_not_believed(self):
+        self.assertAlmostEqual(rhythm.analyse(str(self.tmp / "a.wav"), None, None, 97.0)["bpm"], 133.0, delta=0.05)
+
+    def test_a_tempo_change_is_refused_not_averaged(self):
+        a, b = (rhythm._decode(track([(32, FULL)], bpm, self.tmp / f"{bpm}.wav")) for bpm in (120.0, 131.0))
+        self.assertIsNone(rhythm.find_grid(*rhythm._bands(np.concatenate([a, b]))))
+
     def test_bass_map_also_works_without_a_grid(self):
         m = bass.bass_map(str(self.tmp / "a.wav"))
         self.assertEqual(m["grid"], "estimated")

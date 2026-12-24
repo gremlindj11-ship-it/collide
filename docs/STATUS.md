@@ -42,7 +42,7 @@ by automated tests that pass (48 of them) and run end to end on that material. I
 | rekordbox export | **Never imported into rekordbox. Never tried on CDJs.** |
 | Audio analysis (tempo, key) on real music | Only benchmarked on generated audio. |
 | "Sounds alike", Plot twist, Roulette, playbook, previews | As in 0.5. |
-| Own beat grid (`intel/grid.py`) | Experimental. Against 35 Rekordbox grids: tempo 35, beat 31, bar line 25 (16 of 17 when it is sure). Fixed tempo only. |
+| Own beat grid (`intel/grid.py`) | Experimental. Against 35 Rekordbox grids: tempo 35, beat 31, bar line 25 (15 of 16 when it is sure). Fixed tempo only. |
 | Marks (`intel/marks.py`) | Experimental. Run on 64 real tracks, not yet checked by ear. Not shown in the interface yet. |
 | Bass map, BASS IN/OUT, bass swap (`intel/bass.py`) | Synthetic audio only. Never run on her tracks. |
 | Edge line (`collide live`): phrase fill, glow before the line, timing word, two-basslines red | Run on a simulated blend on Linux only. Needs the deck reader (`live.ps1`, on her PC, not in the repo) to append to the set log. Never run on Windows or over Rekordbox. |
