@@ -1,4 +1,5 @@
 """The fallback beat grid and the marks. Synthetic audio only (made here, never downloaded)."""
+import json
 import shutil
 import tempfile
 import unittest
@@ -99,7 +100,49 @@ class TestMarks(unittest.TestCase):
         self.assertEqual(rhythm.analyse(str(p)).get("error"), "no steady beat found")
 
     def test_a_wrong_tempo_in_the_file_is_not_believed(self):
-        self.assertAlmostEqual(rhythm.analyse(str(self.tmp / "a.wav"), None, None, 97.0)["bpm"], 133.0, delta=0.05)
+        for hint in (97.0, 66.5, 199.5, 266.0):
+            self.assertAlmostEqual(rhythm.analyse(str(self.tmp / "a.wav"), None, None, hint)["bpm"], 133.0, delta=0.05)
+
+    def test_a_file_cut_just_after_its_first_beat(self):
+        x = rhythm._decode(str(self.tmp / "a.wav"))
+        real = rhythm._decode
+        try:
+            for ms in (10, 20, 30, 50):
+                rhythm._decode = lambda p: x[int(ms * rhythm.SR / 1000):]
+                r = rhythm.analyse("x")
+                json.dumps(r, allow_nan=False)
+                self.assertGreaterEqual(r["mix_in"], 0)
+                self.assertEqual({m["bar"] for m in r["marks"] if m["kind"] != "mix in"}, {48, 64, 96})
+        finally:
+            rhythm._decode = real
+
+    def bars(self, low, hits):
+        """Marks for made-up bars: low end on/off and hits on/off, one number per bar."""
+        fr, per = 86.0, 172  # 2 s bars
+        e, f = np.ones((len(low) * per, 3)), np.zeros((len(low) * per, 3))
+        e[:, 0] = np.repeat(np.where(low, 1.0, 0.01), per)
+        f[::8] = np.repeat(np.asarray(hits, float), per)[::8, None]
+        beats = np.arange(len(low) * 4 + 1) * 0.5
+        return {m["kind"]: m["bar"] for m in marks.marks(e, f, fr, 0.0, beats, np.arange(len(beats)) % 4 + 1)["marks"]}
+
+    def test_a_stab_or_fill_in_a_break_does_not_move_the_mark(self):
+        for stab in (19, 45):
+            low = np.ones(80, bool)
+            low[16:48] = False
+            low[stab] = True
+            got = self.bars(low, np.ones(80))
+            self.assertEqual((got["bass out"], got["drop"]), (16, 48))
+        low = np.ones(80, bool)
+        low[30] = False
+        self.assertEqual(set(self.bars(low, np.ones(80))), {"mix in"})
+
+    def test_mix_in_and_drop_need_hits(self):
+        low, hits = np.ones(80, bool), np.ones(80)
+        hits[:16] = 0
+        self.assertEqual(self.bars(low, hits)["mix in"], 16)
+        low[32:48] = False
+        hits[48:] = 0
+        self.assertIn("bass in", self.bars(low, hits))
 
     def test_a_tempo_change_is_refused_not_averaged(self):
         a, b = (rhythm._decode(track([(32, FULL)], bpm, self.tmp / f"{bpm}.wav")) for bpm in (120.0, 131.0))

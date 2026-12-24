@@ -3,10 +3,10 @@
 Dance music is nearly always made to a fixed tempo, so one straight grid over the whole track is tried and then checked:
   * tempo: autocorrelation of the hits gives a rough value; the exact value is the one whose beats stay in step with the
     hits from the first minute to the last (a hundredth of a BPM matters: 0.05 out is a third of a beat after six minutes)
-  * downbeat: five separate clues vote for the "one" (see find_one); how many agree is the bar confidence
+  * downbeat: five clues vote for the "one" (see find_one); how many agree is the bar confidence
   * confidence is low when separate parts of the track disagree about where the beat is (live drums, tempo changes)
 
-fit(flux, energy, fr, lag, bpm_hint) -> {"beats", "beat_no", "bpm", "confidence", "bar_confidence"} or None.
+fit(flux, energy, fr, lag) -> {"beats", "beat_no", "bpm", "confidence", "bar_confidence"} or None.
 """
 from __future__ import annotations
 
@@ -110,10 +110,10 @@ def _changes(energy: np.ndarray, span: int) -> np.ndarray:
 
 
 def find_one(energy: np.ndarray, hits: np.ndarray) -> tuple[int, float]:
-    """Which beat of four is the "one", from five separate clues that each cast a vote. Returns (offset, share of votes).
+    """Which beat of four is the "one", from five clues that each cast a vote. Returns (offset, share of votes).
 
     Clues: where changes in the sound land (looking 4, 8 and 16 beats either side), claps sitting on 2 and 4, and the
-    file starting on a downbeat. Measured on 35 tracks with a Rekordbox grid (docs/RESULTS.md): when four or five votes agree it
+    file starting on a downbeat. The first three are related, so five votes are not five independent witnesses. Measured on 35 tracks with a Rekordbox grid (docs/RESULTS.md): when four or five votes agree it
     is nearly always Rekordbox's bar too. With fewer votes it is close to a guess, so callers should not show bar marks."""
     votes = []
     for span in (4, 8, 16):
@@ -128,12 +128,12 @@ def find_one(energy: np.ndarray, hits: np.ndarray) -> tuple[int, float]:
     return best, votes.count(best) / len(votes)
 
 
-def fit(flux: np.ndarray, energy: np.ndarray, fr: float, lag: float, bpm_hint: float = 0.0) -> dict | None:
+def fit(flux: np.ndarray, energy: np.ndarray, fr: float, lag: float) -> dict | None:
     env = _env(flux)
     if len(env) < 20 * fr or not np.any(env > 0):
         return None
-    tries = [_exact(env, fr, r) for r in ([bpm_hint] if bpm_hint else _rough(env, fr))]
-    bpm = tries[0][0]
+    tries = _rough(env, fr)
+    bpm = _exact(env, fr, tries[0])[0]
     whole = round(bpm)  # tracks are made at whole tempos far more often than not
     if abs(bpm - whole) < 0.04 and _agree(env, fr, whole) >= _agree(env, fr, bpm) - 0.02:
         bpm = float(whole)
@@ -145,6 +145,7 @@ def fit(flux: np.ndarray, energy: np.ndarray, fr: float, lag: float, bpm_hint: f
     if first + lag > 60 / bpm - 0.06:  # a track that starts right on its first beat: do not lose that beat
         first -= 60 / bpm
     beats = np.arange(first + lag, len(env) / fr + lag, 60 / bpm)
+    beats[0] = max(0.0, beats[0])
     fi = np.clip(((beats - lag) * fr).astype(int), 0, len(energy) - 1)
     # median, not mean: the last hit rings a little into the next beat, which would make every change look one beat late
     per = np.array([np.median(energy[a:b], axis=0) for a, b in zip(fi[:-1], np.maximum(fi[1:], fi[:-1] + 1))])

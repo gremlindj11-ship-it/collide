@@ -19,7 +19,7 @@ import numpy as np
 
 from .rhythm import HOP, LAG, SR, _bands, _decode, find_grid
 
-VERSION = 1
+VERSION = 2
 PHRASE = 4  # bars: basslines start and stop on 4-bar lines in nearly all dance music; smaller flickers are noise
 
 

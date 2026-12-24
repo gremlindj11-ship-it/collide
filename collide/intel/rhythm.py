@@ -87,11 +87,10 @@ def estimate_grid(flux: np.ndarray, bpm: float) -> tuple[np.ndarray, np.ndarray]
 
 def find_grid(flux: np.ndarray, energy: np.ndarray, bpm_hint: float = 0.0):
     """(beats, beat numbers, beat confidence, bar confidence) for a track Rekordbox has no grid for, or None."""
-    for hint in ([bpm_hint, 0.0] if bpm_hint else [0.0]):  # a tempo written in a file can be wrong: then listen for it
-        g = gridfit.fit(flux, energy, SR / HOP, LAG, hint)
-        if g and g["confidence"] >= STEADY_GRID:
-            return g["beats"], g["beat_no"], g["confidence"], g["bar_confidence"]
-    if bpm_hint:
+    g = gridfit.fit(flux, energy, SR / HOP, LAG)  # the sound first: a tempo written in a file can be wrong or halved
+    if g and g["confidence"] >= STEADY_GRID:
+        return g["beats"], g["beat_no"], g["confidence"], g["bar_confidence"]
+    if bpm_hint:  # a guess, as before: good enough for a rough map, never for marks
         return (*estimate_grid(flux, bpm_hint), 0.3, 0.2)
     return None
 
@@ -164,7 +163,7 @@ def analyse(path: str, beats: np.ndarray | None = None, beat_no: np.ndarray | No
             continue
         b0 = first + j * 4
         between = slot[b0:b0 + 4, 1:, 0].mean() if b0 + 4 <= n_beats else 0
-        rms = float(np.sqrt(np.mean(x[int(bar_starts[j] * SR):int(bar_starts[j + 1] * SR)] ** 2)) + 1e-9)
+        rms = float(np.sqrt(np.mean(x[max(0, int(bar_starts[j] * SR)):int(bar_starts[j + 1] * SR)] ** 2)) + 1e-9)
         bars.append([20 * np.log10(rms), en[s:e, 0].mean(), en[s:e, 1].mean(), en[s:e, 2].mean(),
                      perc[b0:b0 + 4].mean() if b0 + 4 <= n_beats else 0, between])
     bars = np.array(bars)

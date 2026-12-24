@@ -122,8 +122,8 @@ but that has not been observed.
 | Same beat and bar line, when COLLIDE says it is sure of both | 15 of 16 |
 | Tracks without a Rekordbox grid that get a beat | 26 of 29 |
 | ... and are sure enough of the bar line to get marks | 10 of 29; the other 19 get no marks |
-| Marks on a 4-bar line, never snapped there (chance 25%) | 131 of 199 |
-| Marks on an 8-bar line (chance 12.5%) | 99 of 199 |
+| Marks on a 4-bar line, never snapped there (chance 25%) | 138 of 218 |
+| Marks on an 8-bar line (chance 12.5%) | 105 of 218 |
 
 The last two rows count every candidate mark, including those hidden because the bar line is unsure. The bar rule was
 chosen on these same 35 tracks, so expect it to do a little worse on new ones. Rekordbox's grid is the reference, not the

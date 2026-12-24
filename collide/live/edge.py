@@ -231,6 +231,7 @@ def resolver(out: Path):  # pragma: no cover - needs Rekordbox's files
     cache_file = Path(out) / "bass.json"
     try:
         cache = json.loads(cache_file.read_text(encoding="utf-8"))
+        cache = {k: v for k, v in cache.items() if isinstance(v, dict) and v.get("version") == bass.VERSION}
     except Exception:
         cache = {}
     grids: dict = {}

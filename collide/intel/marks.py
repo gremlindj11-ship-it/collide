@@ -1,7 +1,8 @@
 """The moments worth marking on a track, taken only from things that can be measured.
 
   bass out    the low end (kick and bassline, under 150 Hz) leaves for at least 4 bars
-  bass in     the low end comes back; called "drop" when the hits come back with it and it was gone 8 bars or more
+  bass in     the low end comes back; called "drop" when it was gone 8 bars or more and comes back hard
+              (over 12 dB, or with clearly more hits) while the hits carry on
   mix in      the first bar with a steady beat
   mix out     where the low end leaves for the last time, if the track still has a beat to mix over after it
 
@@ -53,9 +54,11 @@ def marks(energy, flux, fr, lag, beats, beat_no, bar_confidence: float = 1.0) ->
         return {"version": VERSION, "marks": [], "low": [], "bars": [], "note": "too short"}
     full = float(np.percentile(low, 75))
     on = low > full - MIN_SIZE
-    for a, b, v in _runs(on):  # a fill or a single stab is not a section
-        if b - a < MIN_GAP and 0 < a and b < n:
-            on[a:b] = not v
+    # a fill or a single stab is not a section: close one-bar gaps, drop short bursts, then close the remaining short gaps
+    for kind, longest in ((False, 1), (True, MIN_GAP - 1), (False, MIN_GAP - 1)):
+        for a, b, v in _runs(on):
+            if v == kind and b - a <= longest and 0 < a and b < n:
+                on[a:b] = not v
     runs = _runs(on)
     out = []
 
@@ -64,7 +67,7 @@ def marks(energy, flux, fr, lag, beats, beat_no, bar_confidence: float = 1.0) ->
                     "confidence": round(float(np.clip((size - 3) / 12, 0, 1)) * min(1.0, bar_confidence), 2)})
 
     busy = hits > 0.4 * np.percentile(hits, 75)
-    steady = [i for i in range(n - 3) if (busy[i:i + 4] | on[i:i + 4]).all()]
+    steady = [i for i in range(n - 3) if busy[i:i + 4].all()]
     if steady:
         out.append({"kind": "mix in", "bar": steady[0], "start": round(float(starts[steady[0]]), 2), "size": None,
                     "confidence": round(0.8 * min(1.0, bar_confidence), 2)})
@@ -78,8 +81,9 @@ def marks(energy, flux, fr, lag, beats, beat_no, bar_confidence: float = 1.0) ->
             last = not any(r[2] and r[1] - r[0] >= MIN_GAP for r in runs if r[0] >= c)
             add("mix out" if last and busy[c:c + 4].mean() >= 0.5 else "bass out", c, size)
         else:
-            lifted = hits[c:c + 4].mean() > hits[max(a, b - 4):b].mean() * 1.15
-            add("drop" if b - a >= 8 and (lifted or size > 12) and a > 0 else "bass in", c, size)
+            before, after = hits[max(a, b - 4):b].mean(), hits[c:c + 4].mean()
+            hard = after > before * 1.15 or (size > 12 and after > before * 0.8)
+            add("drop" if b - a >= 8 and hard and a > 0 else "bass in", c, size)
     out.sort(key=lambda m: (m["bar"], m["kind"] != "mix in"))
     note = ""
     if bar_confidence < SURE_BAR:
