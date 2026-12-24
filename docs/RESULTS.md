@@ -109,3 +109,22 @@ Each row is a failure named in the 0.6 review and the test that now guards it.
 What these tests do not show: behaviour on Windows (file locking, paths, a downloader holding a file open), on real
 music, on large libraries (speed is unmeasured), or in rekordbox. A file-in-use on Windows should surface as a retry,
 but that has not been observed.
+
+## Own beat grid and marks (24 Dec 2026)
+
+64 tracks from one DJ's library: 35 with a fixed-tempo Rekordbox grid, used as the reference, and 29 without one.
+
+| Question | Result |
+| --- | --- |
+| Tempo within 0.05% of Rekordbox (double or half allowed) | 35 of 35 |
+| Beat within 50 ms of Rekordbox | 31 of 35 (the other four sit about half a beat away) |
+| Same bar line as Rekordbox | 25 of 35 |
+| Same bar line, when four of five clues agree | 16 of 17 |
+| Tracks without a Rekordbox grid that get a beat | 29 of 29 |
+| ... and are sure enough of the bar line to get marks | 10 of 29; the other 19 stay blank |
+| Marks on a 4-bar line, never snapped there (chance 25%) | 131 of 199 |
+| Marks on an 8-bar line (chance 12.5%) | 99 of 199 |
+
+The last two rows count every candidate mark, including those hidden because the bar line is unsure. The bar rule was
+chosen on these same 35 tracks, so expect it to do a little worse on new ones. Rekordbox's grid is the reference, not the
+truth. Nobody has checked these marks by ear yet: that is the listening test.

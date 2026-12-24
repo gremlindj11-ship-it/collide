@@ -2,7 +2,7 @@
 
 Beats come from Rekordbox's own beatgrid when it has one (its analysis files hold every beat and which beat of the bar
 it is), so COLLIDE does not re-guess tempo or downbeats. Without a grid, beats are estimated here and the result is
-marked lower confidence. Everything is numpy over an FFmpeg decode; nothing is sent anywhere.
+marked lower confidence (see grid.py). Everything is numpy over an FFmpeg decode; nothing is sent anywhere.
 
 Per track:
   density       share of 16th-note slots with a percussive hit (0-1)                      - how busy the drums are
@@ -12,6 +12,7 @@ Per track:
   bass          share of bars with sustained low end between the kicks (0-1)               - a bassline, not just kicks
   energy        loudness + density per 8 bars, 0-1 (a curve)
   sections      blocks of 8/16/32 bars where the sound changes, labelled intro/build/main/break/outro
+  marks         moments measured from the low end leaving and returning (see marks.py); empty when the bar line is unsure
   mix_in/out    where it is easiest to bring the track in / take it out (seconds)
 These are measurements of the audio; the labels are heuristics and are named as such in the interface.
 """
@@ -23,8 +24,10 @@ import subprocess
 import numpy as np
 
 from ..quality import ffmpeg
+from . import grid as gridfit
+from . import marks as marking
 
-VERSION = 2
+VERSION = 3
 SR = 11025
 HOP = 128  # 11.6 ms frames
 N_FFT = 1024
@@ -81,6 +84,16 @@ def estimate_grid(flux: np.ndarray, bpm: float) -> tuple[np.ndarray, np.ndarray]
     return times, (np.arange(len(times)) % 4) + 1
 
 
+def find_grid(flux: np.ndarray, energy: np.ndarray, bpm_hint: float = 0.0):
+    """(beats, beat numbers, beat confidence, bar confidence) for a track Rekordbox has no grid for, or None."""
+    g = gridfit.fit(flux, energy, SR / HOP, LAG, bpm_hint)
+    if g and g["confidence"] >= 0.5:
+        return g["beats"], g["beat_no"], g["confidence"], g["bar_confidence"]
+    if bpm_hint:
+        return (*estimate_grid(flux, bpm_hint), 0.3, 0.2)
+    return None
+
+
 def analyse(path: str, beats: np.ndarray | None = None, beat_no: np.ndarray | None = None, bpm_hint: float = 0.0) -> dict:
     x = _decode(path)
     dur = len(x) / SR
@@ -89,11 +102,12 @@ def analyse(path: str, beats: np.ndarray | None = None, beat_no: np.ndarray | No
     flux, en = _bands(x)
     fr = SR / HOP
     fi = lambda t: max(0, int((t - LAG) * fr))
-    grid = "rekordbox"
+    grid, beat_conf, bar_conf = "rekordbox", 1.0, 1.0
     if beats is None or len(beats) < 16:
-        if not bpm_hint:
-            return {"version": VERSION, "error": "no beatgrid and no tempo"}
-        beats, beat_no = estimate_grid(flux, bpm_hint)
+        found = find_grid(flux, en, bpm_hint)
+        if not found:
+            return {"version": VERSION, "error": "no steady beat found"}
+        beats, beat_no, beat_conf, bar_conf = found
         grid = "estimated"
     beats = np.asarray(beats, dtype=float)
     beat_no = np.asarray(beat_no, dtype=int)
@@ -190,7 +204,9 @@ def analyse(path: str, beats: np.ndarray | None = None, beat_no: np.ndarray | No
     odd, even = kicked[::2].mean(), kicked[1::2].mean()
     feel = ("four to the floor" if four_floor > 0.7 else "half-time" if max(odd, even) > 0.6 and min(odd, even) < 0.25
             else "mostly 4/4" if four_floor > 0.45 else "broken")
-    return {"version": VERSION, "grid": grid, "bpm": round(60 / period, 2), "seconds": round(dur, 1), "density": round(density, 3),
+    found_marks = marking.marks(en, flux, fr, LAG, beats, beat_no, bar_conf)
+    return {"version": VERSION, "grid": grid, "grid_conf": beat_conf, "bar_conf": bar_conf, "marks": found_marks["marks"],
+            "marks_note": found_marks["note"], "bpm": round(60 / period, 2), "seconds": round(dur, 1), "density": round(density, 3),
             "four_floor": round(four_floor, 3), "syncopation": round(syncopation, 3), "swing": swing, "bass": round(bass, 3),
             "energy": round(float(e_bar.mean()), 3), "curve": curve, "sections": sections, "mix_in": mix_in, "mix_out": round(mix_out, 2),
             "drop": drop, "feel": feel, "bars": len(bars), "peaks": peaks}

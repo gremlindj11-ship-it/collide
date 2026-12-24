@@ -64,7 +64,9 @@ class Rhythm(unittest.TestCase):
         pattern(self.tmp / "h.flac", 126, {0, 1, 2, 3})
         r = rhythm.analyse(str(self.tmp / "h.flac"), None, None, 126)
         self.assertEqual(r["grid"], "estimated")
-        self.assertIsNone(rhythm.analyse(str(self.tmp / "h.flac"), None, None, 0).get("feel"))
+        r = rhythm.analyse(str(self.tmp / "h.flac"), None, None, 0)  # no tempo either: COLLIDE finds it
+        self.assertEqual(r["grid"], "estimated")
+        self.assertAlmostEqual(r["bpm"], 126, delta=0.1)
 
 
 class Plans(unittest.TestCase):

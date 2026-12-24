@@ -1,0 +1,111 @@
+"""The fallback beat grid and the marks. Synthetic audio only (made here, never downloaded)."""
+import shutil
+import tempfile
+import unittest
+import wave
+from pathlib import Path
+
+import numpy as np
+
+from collide.intel import bass, marks, rhythm
+
+SR = 22050
+
+
+def track(plan, bpm, path, lead=0.0, seed=3):
+    """plan: list of (bars, parts), parts from 'kick', 'sub', 'hats', 'clap'. `lead` seconds of silence first."""
+    rng = np.random.default_rng(seed)
+    beat = 60 / bpm
+    bars = sum(b for b, _ in plan)
+    x = np.zeros(int((lead + bars * 4 * beat + 0.5) * SR))
+
+    def put(t, s):
+        i = int(round((lead + t) * SR))
+        s = s[: len(x) - i]
+        x[i:i + len(s)] += s
+
+    t = np.arange(int(0.25 * SR)) / SR
+    kick = 0.9 * np.sin(2 * np.pi * (48 * t + 3 * (1 - np.exp(-t * 40)))) * np.exp(-t * 18)
+    bar = 0
+    for n, parts in plan:
+        for b in range(bar * 4, (bar + n) * 4):
+            if "kick" in parts:
+                put(b * beat, kick)
+            if "clap" in parts and b % 4 in (1, 3):
+                put(b * beat, 0.4 * rng.normal(size=1800) * np.exp(-np.arange(1800) / 400))
+            if "hats" in parts:
+                put((b + 0.5) * beat, 0.2 * np.diff(rng.normal(size=700)) * np.exp(-np.arange(699) / 150))
+            if "sub" in parts:
+                k = np.arange(int(beat * SR)) / SR
+                put(b * beat, 0.3 * np.sin(2 * np.pi * 55 * k))
+        bar += n
+    x = np.clip(x + 0.0005 * rng.normal(size=len(x)), -1, 1)
+    with wave.open(str(path), "wb") as w:
+        w.setnchannels(1), w.setsampwidth(2), w.setframerate(SR)
+        w.writeframes((x * 32000).astype("<i2").tobytes())
+    return str(path)
+
+
+FULL = {"kick", "sub", "hats", "clap"}
+PLAN = [(16, {"kick", "hats"}), (32, FULL), (16, {"hats", "clap"}), (32, FULL), (16, {"hats", "clap"})]
+
+
+@unittest.skipUnless(shutil.which("ffmpeg"), "needs ffmpeg")
+class TestMarks(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = Path(tempfile.mkdtemp())
+        cls.r = rhythm.analyse(track(PLAN, 133.0, cls.tmp / "a.wav"))
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.tmp, ignore_errors=True)
+
+    def test_a_track_rekordbox_never_saw_gets_a_map(self):
+        self.assertNotIn("error", self.r)
+        self.assertEqual(self.r["grid"], "estimated")
+        self.assertAlmostEqual(self.r["bpm"], 133.0, delta=0.05)
+        self.assertGreaterEqual(self.r["bar_conf"], marks.SURE_BAR)
+
+    def test_marks_land_on_the_real_changes(self):
+        got = {m["bar"]: m["kind"] for m in self.r["marks"] if m["kind"] != "mix in"}
+        self.assertEqual(set(got), {48, 64, 96})
+        self.assertEqual((got[48], got[64], got[96]), ("bass out", "drop", "mix out"))
+        for m in self.r["marks"]:
+            self.assertAlmostEqual(m["start"], m["bar"] * 240 / 133.0, delta=0.06)
+
+    def test_no_marks_where_nothing_changes(self):
+        r = rhythm.analyse(track([(64, FULL)], 128.0, self.tmp / "flat.wav"))
+        self.assertEqual([m for m in r["marks"] if m["kind"] != "mix in"], [])
+
+    def test_no_marks_when_the_bar_line_is_unsure(self):
+        n = 64 * 4
+        beats = np.arange(n) * 0.5
+        e, f = np.ones((n * 43, 3)), np.ones((n * 43, 3))
+        e[5000:8000, 0] = 0.01
+        self.assertTrue(marks.marks(e, f, 86.0, 0.0, beats, np.arange(n) % 4 + 1, 1.0)["marks"])
+        unsure = marks.marks(e, f, 86.0, 0.0, beats, np.arange(n) % 4 + 1, 0.6)
+        self.assertEqual(unsure["marks"], [])
+        self.assertTrue(unsure["note"])
+
+    def test_noise_without_a_beat_is_refused(self):
+        rng = np.random.default_rng(1)
+        p = self.tmp / "noise.wav"
+        t = np.arange(40 * SR) / SR
+        x = 0.2 * np.sin(2 * np.pi * 110 * t) + 0.02 * rng.normal(size=len(t))
+        with wave.open(str(p), "wb") as w:
+            w.setnchannels(1), w.setsampwidth(2), w.setframerate(SR)
+            w.writeframes((x * 32000).astype("<i2").tobytes())
+        self.assertEqual(rhythm.analyse(str(p)).get("error"), "no steady beat found")
+
+    def test_bass_map_also_works_without_a_grid(self):
+        m = bass.bass_map(str(self.tmp / "a.wav"))
+        self.assertEqual(m["grid"], "estimated")
+        self.assertNotIn("error", m)
+
+    def test_no_build_guess_among_marks(self):
+        self.assertTrue({m["kind"] for m in self.r["marks"]} <= {"mix in", "bass in", "drop", "bass out", "mix out"})
+
+
+if __name__ == "__main__":
+    unittest.main()

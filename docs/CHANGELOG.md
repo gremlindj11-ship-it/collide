@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased (branch marks-you-can-trust, on top of aim-assist-bass)
+
+### Maps for tracks Rekordbox never analysed, and marks that are measured (experimental, not yet checked by ear)
+- New `collide/intel/grid.py`: finds a fixed tempo, the beat and the bar line by itself. A track without a Rekordbox grid used to get no map at all. A track with no steady beat is refused, not guessed.
+- New `collide/intel/marks.py`: **bass out, bass in, drop, mix out**, taken from the low end leaving and returning, plus **mix in**. No "build" mark. No marks at all when the bar line is unsure.
+- `rhythm.analyse` now also returns `marks`, `marks_note`, `grid_conf` and `bar_conf`. The older `sections`, `drop`, `mix_in` and `mix_out` values are unchanged, so the frozen recommender (`pair.py`) scores tracks with a Rekordbox grid as before.
+- `rhythm.VERSION` is 3, so every track is listened to once more in the background.
+
 ## Unreleased (branch aim-assist-bass)
 
 ### Bass swap (experimental, not yet measured on real tracks)

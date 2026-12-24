@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from .rhythm import HOP, LAG, SR, _bands, _decode, estimate_grid
+from .rhythm import HOP, LAG, SR, _bands, _decode, find_grid
 
 VERSION = 1
 PHRASE = 4  # bars: basslines start and stop on 4-bar lines in nearly all dance music; smaller flickers are noise
@@ -83,9 +83,10 @@ def bass_map(path: str, beats=None, beat_no=None, bpm_hint: float = 0.0) -> dict
     flux, en = _bands(x)
     grid = "rekordbox"
     if beats is None or len(beats) < 16:
-        if not bpm_hint:
-            return {"version": VERSION, "error": "no beatgrid and no tempo"}
-        beats, beat_no = estimate_grid(flux, bpm_hint)
+        found = find_grid(flux, en, bpm_hint)
+        if not found:
+            return {"version": VERSION, "error": "no steady beat found"}
+        beats, beat_no = found[:2]
         grid = "estimated"
     beats = np.asarray(beats, dtype=float)
     beats = beats[beats < len(x) / SR - 0.05]
